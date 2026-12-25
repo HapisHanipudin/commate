@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   DEMO_DEVELOPERS,
   DEMO_VIEWER,
+  WEIGHTS,
   buildProfile,
   compareSkills,
   parseNeed,
@@ -116,6 +117,31 @@ describe("rankCandidates", () => {
     });
     expect(result!.missingSkills).toEqual(["Ruby"]);
     expect(result!.reasons[0]).toBe("Punya Flutter yang kamu cari");
+  });
+
+  // The match cards tell the reasons about the request apart by this order.
+  test("gives the reasons about the request before the others", () => {
+    const [result] = rankCandidates(viewer.profile, others, parseNeed("fullstack yang bisa React"));
+    expect(result!.reasons.map((reason) => reason.split(" ")[0])).toEqual([
+      "Punya",
+      "Perannya",
+      "Melengkapi",
+      "Sama-sama",
+      "Aktif",
+    ]);
+  });
+
+  // The landing page shows this sum for the best match.
+  test("the rounded points of the demo match add up to its score", () => {
+    const [result] = rankCandidates(viewer.profile, others);
+    const { complement, overlap, activity } = result!.breakdown;
+    const points = [
+      complement * WEIGHTS.complement,
+      overlap * WEIGHTS.overlap,
+      activity * WEIGHTS.activity,
+    ].map(Math.round);
+    expect(points).toEqual([45, 18, 20]);
+    expect(result!.score).toBe(45 + 18 + 20);
   });
 });
 
