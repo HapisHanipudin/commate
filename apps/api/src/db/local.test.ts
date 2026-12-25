@@ -6,7 +6,8 @@ let server: Awaited<ReturnType<typeof startLocalDb>>;
 
 beforeAll(async () => {
   server = await startLocalDb({ port: 0 });
-});
+  // Postgres starts slowly on a busy computer, and hooks get only 5 seconds by default.
+}, 30_000);
 
 afterAll(() => server.stop());
 

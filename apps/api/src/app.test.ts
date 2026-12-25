@@ -157,7 +157,8 @@ beforeAll(async () => {
       ? new Response("{}", { status: answer })
       : Response.json(answer);
   }) as typeof fetch);
-});
+  // Postgres starts slowly on a busy computer, and hooks get only 5 seconds by default.
+}, 30_000);
 
 beforeEach(async () => {
   await db.delete(schema.users);
