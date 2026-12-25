@@ -24,14 +24,58 @@ export function Stage({ title, children }: { title: string; children: React.Reac
   );
 }
 
-export function Problem({ title, children }: { title?: string; children: React.ReactNode }) {
+/** Something went wrong with a part of the page. */
+export function Problem({
+  title,
+  children,
+  onRetry,
+  more,
+}: {
+  title?: string;
+  children: string;
+  onRetry?: () => void;
+  /** Goes beside the button that tries again. */
+  more?: React.ReactNode;
+}) {
   return (
     <div role="alert" className="rounded-2xl border border-ink p-5">
       {title && <p className="font-semibold">{title}</p>}
-      {children}
+      <p>{children}</p>
+      {onRetry && (
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button ref={keepsFocus} type="button" onClick={onRetry} className={button.primary}>
+            Coba lagi
+          </button>
+          {more}
+        </div>
+      )}
     </div>
   );
 }
+
+/** Why a request failed, right below the button that started it. */
+export const Failure = ({
+  children,
+  className = "mt-3",
+}: {
+  children: string | null;
+  className?: string;
+}) =>
+  children && (
+    <p role="alert" className={`font-medium ${className}`}>
+      {children}
+    </p>
+  );
+
+/**
+ * A ref for controls that disappear once they are used. The focus then waits in the part of
+ * the page around them. Without it, a keyboard starts again at the top.
+ */
+export const keepsFocus = (control: HTMLElement | null) => () => {
+  if (control === document.activeElement) {
+    control?.closest<HTMLElement>("[tabindex='-1']")?.focus({ preventScroll: true });
+  }
+};
 
 export function Loading({ children }: { children: React.ReactNode }) {
   return (

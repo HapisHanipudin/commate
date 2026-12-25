@@ -33,23 +33,19 @@ export function PrepareProfile() {
     return <Loading>Commate sedang membaca commit kamu setahun terakhir, sekitar 5 detik.</Loading>;
   }
   return (
-    <Problem title="Profilmu belum jadi">
-      <p>{error}</p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <button
-          type="button"
-          className={button.primary}
-          onClick={() => {
-            setError(null);
-            void prepare();
-          }}
-        >
-          Coba lagi
-        </button>
+    <Problem
+      title="Profilmu belum jadi"
+      onRetry={() => {
+        setError(null);
+        void prepare();
+      }}
+      more={
         <Link href="/dashboard" className={button.secondary}>
           Buka profil
         </Link>
-      </div>
+      }
+    >
+      {error}
     </Problem>
   );
 }

@@ -97,6 +97,10 @@
     cursor: not-allowed;
   }
 
+  button[aria-disabled="true"] {
+    cursor: progress;
+  }
+
   progress {
     accent-color: var(--ink);
     /* Browsers stop drawing their moving bar once the reset touches the border. */

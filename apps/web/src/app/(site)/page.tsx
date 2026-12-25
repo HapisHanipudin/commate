@@ -64,11 +64,11 @@ export default function LandingPage() {
             <DemoButton />
             <a href={GITHUB_SIGN_IN} className={button.secondary}>
               <GithubMark />
-              Sign in with GitHub
+              Masuk dengan GitHub
             </a>
           </div>
           <p className="mt-5 text-sm text-muted">
-            Demo Mode memakai {DEMO_COUNT} profil fiktif dan tidak butuh akun.
+            Mode demo memakai {DEMO_COUNT} profil fiktif dan tidak butuh akun.
           </p>
         </div>
         <div className="glow border-y border-line bg-panel lg:rounded-l-[2.5rem] lg:border-l">
@@ -139,7 +139,7 @@ export default function LandingPage() {
             </p>
             <a href={GITHUB_SIGN_IN} className={button.primary}>
               <GithubMark />
-              Sign in with GitHub
+              Masuk dengan GitHub
             </a>
           </div>
           <div className="grid gap-12 sm:grid-cols-[3fr_2fr]">

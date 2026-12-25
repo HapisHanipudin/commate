@@ -19,13 +19,13 @@ export default function LoginPage() {
       <div className="mt-8 grid gap-3">
         <a href={GITHUB_SIGN_IN} className={button.primary}>
           <GithubMark />
-          Sign in with GitHub
+          Masuk dengan GitHub
         </a>
         <DemoButton look="secondary" />
       </div>
       <p className="mt-8 border-t border-line pt-6 text-sm text-muted">
         Setelah masuk, nama, foto, dan ringkasan skill kamu bisa muncul di hasil pencarian pengguna
-        lain. Demo Mode tidak membaca data apa pun darimu.
+        lain. Mode demo tidak membaca data apa pun darimu.
       </p>
     </Stage>
   );

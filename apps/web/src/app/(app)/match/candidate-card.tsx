@@ -58,7 +58,7 @@ export function CandidateCard({
         <details className="group mt-auto -mb-3 pt-5 text-sm open:mb-0">
           <summary className="inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-4">
             Lihat bukti skill {shortName}
-            <Chevron className="shrink-0 transition-transform group-open:rotate-180" />
+            <Chevron className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
           </summary>
           <ul className="mt-1 grid gap-2">
             {profile.skills.map((skill) => (
