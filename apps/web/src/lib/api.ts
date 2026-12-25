@@ -1,6 +1,6 @@
 import type { MatchRequest, MatchResponse, Me } from "@commate/shared";
 
-const API_URL = (
+export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ||
   (process.env.NODE_ENV === "production"
     ? "https://commate-api.hapishanipudin.workers.dev"
@@ -31,7 +31,7 @@ const request = async <T>(method: string, path: string, body?: MatchRequest): Pr
 
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(data?.message ?? "Ada yang salah di server Commate. Coba lagi sebentar lagi.");
+    throw new Error(data?.message ?? "Server Commate sedang bermasalah. Tunggu sebentar, lalu coba lagi.");
   }
   return data;
 };
