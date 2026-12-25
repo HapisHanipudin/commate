@@ -9,6 +9,7 @@ import { firstName } from "@/lib/text";
 const best = sampleMatches[0]!;
 const you = firstName(sampleViewer);
 const mate = firstName(best);
+const pointsFor = (part: keyof typeof WEIGHTS) => Math.round(best.breakdown[part] * WEIGHTS[part]);
 
 // The tones step toward the text color, so each one stands out in both themes.
 const PARTS = [
@@ -97,7 +98,7 @@ export default function LandingPage() {
             />
           ))}
         </div>
-        <dl className="mt-10 grid gap-10 md:grid-cols-3 lg:gap-16">
+        <dl className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-12">
           {PARTS.map(({ key, name, detail, tone }) => (
             <div key={key}>
               <dt className="flex items-center gap-2.5 font-medium">
@@ -106,7 +107,7 @@ export default function LandingPage() {
               </dt>
               <dd className="mt-2 flex items-baseline gap-3">
                 <span className="font-serif text-5xl font-light tabular-nums">
-                  {Math.round(best.breakdown[key] * WEIGHTS[key])}
+                  {pointsFor(key)}
                 </span>
                 <span className="caps">
                   = {best.breakdown[key]} × {WEIGHTS[key] * 100}%
@@ -115,11 +116,18 @@ export default function LandingPage() {
               <dd className="mt-3 text-muted">{detail}</dd>
             </div>
           ))}
+          <div>
+            <dt className="font-medium">Kecocokan</dt>
+            <dd className="mt-2 flex items-baseline gap-3">
+              <span className="font-serif text-5xl font-light tabular-nums">{best.score}</span>
+              <span className="caps">= {PARTS.map(({ key }) => pointsFor(key)).join(" + ")}</span>
+            </dd>
+            <dd className="mt-3 text-muted">
+              Kalau kamu menulis kebutuhan, seberapa pas {mate} dengan kebutuhan itu menentukan
+              setengah dari skor akhir.
+            </dd>
+          </div>
         </dl>
-        <p className="mt-14 max-w-2xl text-muted">
-          Kalau kamu menulis kebutuhan, misalnya “butuh yang bisa bikin tampilan pakai React”,
-          kecocokan dengan kebutuhan itu menentukan setengah dari skor akhir.
-        </p>
       </section>
 
       <section className="border-t border-line">
