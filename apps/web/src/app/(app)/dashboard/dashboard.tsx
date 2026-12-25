@@ -3,9 +3,9 @@
 import { ROLE_LABELS, type Me, type Skill } from "@commate/shared";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { startTransition, useActionState, useEffect } from "react";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import { useSession } from "@/components/session";
-import { Avatar, Problem, button, card } from "@/components/ui";
+import { Avatar, button, card } from "@/components/ui";
 import { WAKATIME_CONNECT, disconnectWakatime, refreshProfile } from "@/lib/api";
 import { evidenceFor } from "@/lib/text";
 
@@ -14,17 +14,13 @@ type SavedProfile = NonNullable<Me["profile"]>;
 const number = new Intl.NumberFormat("id");
 const dateTime = new Intl.DateTimeFormat("id", { dateStyle: "long", timeStyle: "short" });
 
-/** Values the API adds to /dashboard?wakatime= when connecting did not work. */
-const WAKATIME_PROBLEMS: Record<string, string> = {
-  failed: "WakaTime belum terhubung. Coba hubungkan sekali lagi.",
-  unavailable: "WakaTime belum aktif di server ini.",
-};
-
 export function Dashboard() {
   const { me, setMe } = useSession();
   const { user, profile } = me;
   const router = useRouter();
-  const wakatime = useSearchParams().get("wakatime") ?? "";
+  // The API sends people back from WakaTime with "connected", "failed" or "unavailable".
+  const wakatime = useSearchParams().get("wakatime");
+  const sources = useRef<HTMLElement>(null);
 
   const [outcome, refresh, busy] = useActionState(async () => {
     try {
@@ -32,30 +28,21 @@ export function Dashboard() {
     } catch (cause) {
       return { ok: false, message: (cause as Error).message };
     }
-    router.replace("/dashboard");
+    router.replace("/dashboard", { scroll: false });
     return { ok: true, message: "Profil sudah diperbarui." };
   }, null);
 
   useEffect(() => {
-    // Back from WakaTime with a new connection: count the hours right away.
+    if (!wakatime) return;
+    sources.current?.scrollIntoView({ block: "center" });
+    // A new connection: count the hours right away.
     if (wakatime === "connected") startTransition(refresh);
   }, [wakatime, refresh]);
 
-  const wakatimeProblem = !outcome && WAKATIME_PROBLEMS[wakatime];
-  const failure = outcome?.ok === false && (
-    <p role="alert" className="mt-3 font-medium">
-      {outcome.message}
-    </p>
-  );
+  const failure = outcome?.ok === false && <Failure>{outcome.message}</Failure>;
 
   return (
     <>
-      {wakatimeProblem && (
-        <div className="mb-8">
-          <Problem>{wakatimeProblem}</Problem>
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-6">
         <div className="flex items-center gap-4 wrap-anywhere">
           <Avatar name={user.name ?? user.username} src={user.avatarUrl} />
@@ -87,9 +74,19 @@ export function Dashboard() {
         <>
           <Summary profile={profile} />
           <div className="mt-14 grid gap-14 lg:grid-cols-[1fr_20rem] lg:gap-20">
+            <section aria-labelledby="skill">
+              <h2 id="skill" className="text-3xl">
+                Skill dan buktinya
+              </h2>
+              <p className="mt-2 text-muted">
+                Skor 0 sampai 100 menunjukkan banyaknya bukti, bukan tingkat keahlian.
+              </p>
+              <Skills skills={profile.skills} />
+            </section>
             <section
+              ref={sources}
               aria-labelledby="sumber"
-              className={`${card} self-start p-5 sm:p-8 lg:order-last`}
+              className={`${card} self-start p-5 sm:p-8`}
             >
               <h2 id="sumber" className="text-2xl">
                 Sumber data
@@ -107,16 +104,7 @@ export function Dashboard() {
                 {failure}
               </form>
               <h3 className="mt-6 border-t border-line pt-6 font-medium">WakaTime</h3>
-              <Wakatime />
-            </section>
-            <section aria-labelledby="skill">
-              <h2 id="skill" className="text-3xl">
-                Skill dan buktinya
-              </h2>
-              <p className="mt-2 text-muted">
-                Skor 0 sampai 100 menunjukkan banyaknya bukti, bukan tingkat keahlian.
-              </p>
-              <Skills skills={profile.skills} />
+              <Wakatime failed={wakatime === "failed" && !outcome} />
             </section>
           </div>
         </>
@@ -187,7 +175,7 @@ function Skills({ skills }: { skills: Skill[] }) {
   );
 }
 
-function Wakatime() {
+function Wakatime({ failed }: { failed: boolean }) {
   const { me, setMe } = useSession();
   const { available, connected } = me.wakatime;
   const hours = me.profile?.hours ?? null;
@@ -216,6 +204,7 @@ function Wakatime() {
             Hubungkan WakaTime
           </a>
         )}
+        {failed && <Failure>WakaTime gagal terhubung. Coba sekali lagi.</Failure>}
       </>
     );
   }
@@ -236,11 +225,14 @@ function Wakatime() {
           </button>
         </form>
       )}
-      {error && (
-        <p role="alert" className="mt-3 font-medium">
-          {error}
-        </p>
-      )}
+      {error && <Failure>{error}</Failure>}
     </>
   );
 }
+
+/** Sits right below the button that failed. */
+const Failure = ({ children }: { children: string }) => (
+  <p role="alert" className="mt-3 font-medium">
+    {children}
+  </p>
+);
