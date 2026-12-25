@@ -22,7 +22,9 @@
     "typecheck:api": "cd apps/api && bun run typecheck",
     "typecheck:web": "cd apps/web && bun run typecheck",
     "typecheck": "bun run typecheck:api && bun run typecheck:web",
-    "test": "bun test",
+    "test:api": "bun test apps/api packages",
+    "test:web": "cd apps/web && bun run test",
+    "test": "bun run test:api && bun run test:web",
     "prepare": "husky"
   },
   "lint-staged": {
