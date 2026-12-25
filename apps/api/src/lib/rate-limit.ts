@@ -17,6 +17,6 @@ export const limitAddress = (c: AppContext) =>
 const spend = async (limiter: RateLimit, key: string) => {
   const { success } = await limiter.limit({ key });
   if (!success) {
-    throw new HTTPException(429, { message: "Terlalu banyak permintaan. Coba lagi semenit lagi." });
+    throw new HTTPException(429, { message: "Terlalu banyak permintaan. Tunggu semenit, lalu coba lagi." });
   }
 };

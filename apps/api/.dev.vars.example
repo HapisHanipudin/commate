@@ -1,4 +1,4 @@
-# Salin ke .dev.vars. Nilai di sini sudah cukup untuk Demo Mode di lokal.
+# Salin ke .dev.vars. Nilai di sini sudah cukup untuk mode demo di lokal.
 
 WEB_URL=http://localhost:3000
 JWT_SECRET=ganti-dengan-string-acak-minimal-32-karakter

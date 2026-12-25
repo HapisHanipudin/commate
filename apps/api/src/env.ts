@@ -7,7 +7,7 @@ export const envSchema = z.object({
   WEB_URL: z.url(),
   /** Extra origins that may call the API, comma separated. `*` matches one label. */
   CORS_ORIGINS: z.string().optional(),
-  // Optional: without them that sign-in is off, and Demo Mode still works.
+  // Optional: without them that sign-in is off, and the demo still works.
   GITHUB_CLIENT_ID: z.string().optional(),
   GITHUB_CLIENT_SECRET: z.string().optional(),
   WAKATIME_CLIENT_ID: z.string().optional(),

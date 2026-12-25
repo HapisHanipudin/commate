@@ -1,7 +1,7 @@
 import type { Evidence, RepoEvidence } from "./profile";
 
 /**
- * Fictional developers for Demo Mode. They hold raw evidence instead of ready
+ * Fictional developers for the demo. They hold raw evidence instead of ready
  * scores, so the demo runs through the same code as a real GitHub account.
  *
  * Usernames contain an underscore on purpose: GitHub does not allow one, so a
@@ -21,7 +21,7 @@ const repo = (
   description: string,
 ): RepoEvidence => ({ name, commits, languages, tech, description });
 
-/** The account a visitor uses in Demo Mode. */
+/** The account a visitor uses in the demo. */
 export const DEMO_VIEWER = "raka_pratama";
 
 export const DEMO_DEVELOPERS: DemoDeveloper[] = [

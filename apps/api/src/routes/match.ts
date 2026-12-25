@@ -50,7 +50,7 @@ router.openapi(
       where: eq(skillVectors.userId, user.id),
     });
     if (!viewer) {
-      throw new HTTPException(409, { message: "Profilmu belum dianalisis. Perbarui profil dulu." });
+      throw new HTTPException(409, { message: "Profilmu belum dibuat. Buat dulu di halaman Profil." });
     }
 
     const embedding = prompt ? await embed(c.env.AI, prompt) : null;

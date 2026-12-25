@@ -19,7 +19,7 @@ app.onError((error, c) => {
     return c.json({ message: error.message || "Permintaan ditolak." }, error.status);
   }
   logError(`${c.req.method} ${c.req.path} failed`, error);
-  return c.json({ message: "Terjadi kesalahan di server. Coba lagi sebentar lagi." }, 500);
+  return c.json({ message: "Server Commate sedang bermasalah. Tunggu sebentar, lalu coba lagi." }, 500);
 });
 
 const toPattern = (origin: string) =>

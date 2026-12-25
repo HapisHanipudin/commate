@@ -423,7 +423,7 @@ describe("WakaTime", () => {
   });
 });
 
-describe("Demo Mode", () => {
+describe("the demo", () => {
   test("says so when the data is missing", async () => {
     expect((await call("/api/auth/demo", { method: "POST" })).status).toBe(503);
   });
@@ -518,7 +518,7 @@ describe("matching", () => {
     }
   });
 
-  test("is rate limited per user, and per address in Demo Mode", async () => {
+  test("is rate limited per user, and per address in the demo", async () => {
     await seedDemo(db);
     const cookies = [await signInDemo(), await signIn()];
     const keys: string[] = [];
