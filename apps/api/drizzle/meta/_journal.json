@@ -15,6 +15,20 @@
       "when": 1777197186256,
       "tag": "0001_remarkable_dakota_north",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798143043683,
+      "tag": "0002_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798143045160,
+      "tag": "0003_drop_apprentice_mode",
+      "breakpoints": true
     }
   ]
 }
