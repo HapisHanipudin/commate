@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/session";
-import { Loading, Problem, button } from "@/components/ui";
+import { Loading, Problem, button, card } from "@/components/ui";
 import { findMatches } from "@/lib/api";
 import { CandidateCard } from "./candidate-card";
 
@@ -39,11 +39,11 @@ export function MatchFinder() {
   if (!me.profile) {
     return (
       <div className="max-w-xl">
-        <h1 className="text-3xl font-extrabold tracking-tight">Profilmu belum dibuat</h1>
-        <p className="mt-2 text-muted">
+        <h1 className="text-4xl sm:text-5xl">Profilmu belum dibuat</h1>
+        <p className="mt-4 text-lg text-muted">
           Commate membandingkan skill kamu dengan skill orang lain, jadi profilmu harus ada dulu.
         </p>
-        <Link href="/dashboard" className={`${button.primary} mt-5`}>
+        <Link href="/dashboard" className={`${button.primary} mt-8`}>
           Buat profil
         </Link>
       </div>
@@ -56,13 +56,13 @@ export function MatchFinder() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Cari teman tim</h1>
-      <p className="mt-2 mb-8 max-w-2xl text-lg text-muted">
+      <h1 className="text-4xl sm:text-5xl">Cari teman tim</h1>
+      <p className="mt-4 mb-10 max-w-2xl text-lg text-muted">
         Tulis kebutuhanmu, atau biarkan kosong untuk melihat siapa yang paling melengkapi skill kamu.
       </p>
       <Filters query={query} skills={data?.availableSkills ?? []} />
 
-      <section aria-label="Hasil" aria-busy={loading} className="mt-10">
+      <section aria-label="Hasil" aria-busy={loading} className="mt-14">
         {loading && !data && <Loading>Mencocokkan skill kalian...</Loading>}
         {!loading && error && (
           <Problem title="Pencarian gagal">
@@ -96,12 +96,12 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
   if (draft.query !== query) setDraft({ query, ...need });
 
   const picked = draft.skills;
-  const field = "w-full rounded-lg border border-ink/50 bg-paper px-3 hover:border-ink";
+  const field = "w-full rounded-2xl border border-edge bg-paper px-4 hover:border-ink";
 
   return (
-    <Form action="/match" scroll={false} className="grid gap-5 rounded-xl bg-panel p-5 sm:p-6">
+    <Form action="/match" scroll={false} className={`${card} grid gap-6 p-5 sm:p-8`}>
       <div>
-        <label htmlFor="prompt" className="font-bold">
+        <label htmlFor="prompt" className="font-medium">
           Kamu butuh siapa?
         </label>
         <textarea
@@ -112,12 +112,12 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
           value={draft.prompt ?? ""}
           onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
           placeholder="Contoh: yang bisa bikin tampilan pakai React buat hackathon"
-          className={`${field} mt-2 block resize-y py-2.5 placeholder:text-muted`}
+          className={`${field} mt-2 block min-h-18.5 resize-y py-3 field-sizing-content placeholder:text-muted`}
         />
       </div>
-      <div className="grid gap-5 sm:grid-cols-[14rem_1fr]">
+      <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
         <div>
-          <label htmlFor="role" className="font-bold">
+          <label htmlFor="role" className="font-medium">
             Peran
           </label>
           <select
@@ -125,7 +125,7 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
             name="role"
             value={draft.role ?? ""}
             onChange={(event) => setDraft({ ...draft, role: event.target.value as Role })}
-            className={`${field} mt-2 h-11 pl-2`}
+            className={`${field} mt-2 h-11 pl-3`}
           >
             <option value="">Semua peran</option>
             {Object.entries(ROLE_LABELS).map(([role, label]) => (
@@ -136,7 +136,7 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
           </select>
         </div>
         <fieldset>
-          <legend className="font-bold">Tech stack</legend>
+          <legend className="font-medium">Tech stack</legend>
           <details key={query} className="group mt-2">
             <summary
               className={`${field} flex min-h-11 list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden`}
@@ -160,7 +160,7 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
                 return (
                   <label
                     key={skill}
-                    className="flex min-h-11 items-center rounded-lg border border-ink/50 bg-paper px-3 text-sm font-semibold transition-colors hover:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-50"
+                    className="flex min-h-11 items-center rounded-full border border-edge bg-paper px-4 text-sm font-medium transition-colors hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-50"
                   >
                     <input
                       type="checkbox"
@@ -186,10 +186,10 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
           </details>
         </fieldset>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <button className={button.primary}>Cari teman tim</button>
         {(need.prompt || need.role || need.skills.length > 0) && (
-          <Link href="/match" scroll={false} className="px-2 py-2.5 font-semibold underline underline-offset-4">
+          <Link href="/match" scroll={false} className="py-2.5 font-medium underline underline-offset-4">
             Hapus filter
           </Link>
         )}
@@ -216,29 +216,31 @@ function Results({
   return (
     <div className={loading ? "opacity-50 transition-opacity" : "transition-opacity"}>
       <div role="status">
-        <h2 className="text-2xl font-extrabold tracking-tight">
-          {loading ? "Mencari lagi..." : title}
-        </h2>
+        <h2 className="text-3xl">{loading ? "Mencari lagi..." : title}</h2>
       </div>
       {empty && (
-        <p className="mt-2 max-w-xl text-muted">
+        <p className="mt-3 max-w-2xl text-muted">
           {filtered
             ? "Tidak ada developer yang memenuhi semua filter itu. Kurangi filternya, lalu cari lagi."
             : "Belum ada developer lain di Commate. Ajak temanmu masuk, lalu cari lagi."}
         </p>
       )}
       {!semantic && !empty && (
-        <p className="mt-2 max-w-2xl text-muted">
+        <p className="mt-3 max-w-2xl text-muted">
           Commate sedang tidak bisa memahami kalimatmu, jadi urutan ini hanya memakai nama skill dan
           peran yang kamu tulis.
         </p>
       )}
-      <ol className="mt-6 grid gap-6 lg:grid-cols-2">
-        {results.map((candidate, index) => (
-          <li key={candidate.username} className={index === 0 ? "lg:col-span-2" : undefined}>
-            <CandidateCard candidate={candidate} rank={index + 1} viewer={viewer} />
-          </li>
-        ))}
+      <ol className="mt-8 grid gap-6 lg:grid-cols-2">
+        {results.map((candidate, index) => {
+          // A lone runner-up would leave half of its row empty.
+          const wide = index === 0 || results.length === 2;
+          return (
+            <li key={candidate.username} className={wide ? "lg:col-span-2" : undefined}>
+              <CandidateCard candidate={candidate} rank={index + 1} wide={wide} viewer={viewer} />
+            </li>
+          );
+        })}
       </ol>
     </div>
   );

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useActionState, useEffect } from "react";
 import { useSession } from "@/components/session";
-import { Avatar, Problem, button } from "@/components/ui";
+import { Avatar, Problem, button, card } from "@/components/ui";
 import { WAKATIME_CONNECT, disconnectWakatime, refreshProfile } from "@/lib/api";
 import { evidenceFor } from "@/lib/text";
 
@@ -55,8 +55,8 @@ export function Dashboard() {
         <div className="flex items-center gap-4 wrap-anywhere">
           <Avatar name={user.name ?? user.username} src={user.avatarUrl} />
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">{user.name ?? user.username}</h1>
-            <p className="text-muted">
+            <h1 className="text-4xl sm:text-5xl">{user.name ?? user.username}</h1>
+            <p className="mt-1 text-muted">
               {profile?.role && `${ROLE_LABELS[profile.role]}, `}
               {user.isDemo ? (
                 `@${user.username}`
@@ -81,7 +81,7 @@ export function Dashboard() {
       {profile ? (
         <>
           <Summary profile={profile} />
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
             <form action={refresh}>
               <button disabled={busy || user.isDemo} className={button.secondary}>
                 {busy ? "Membaca GitHub, sekitar 5 detik..." : "Perbarui profil"}
@@ -94,18 +94,18 @@ export function Dashboard() {
             </p>
           </div>
 
-          <div className="mt-14 grid gap-14 lg:grid-cols-[1fr_20rem]">
+          <div className="mt-16 grid gap-14 lg:grid-cols-[1fr_20rem] lg:gap-20">
             <section aria-labelledby="skill">
-              <h2 id="skill" className="text-2xl font-extrabold tracking-tight">
+              <h2 id="skill" className="text-3xl">
                 Skill dan buktinya
               </h2>
-              <p className="mt-1 text-muted">
+              <p className="mt-2 text-muted">
                 Skor 0 sampai 100 menunjukkan banyaknya bukti, bukan tingkat keahlian.
               </p>
               <Skills skills={profile.skills} />
             </section>
-            <section aria-labelledby="wakatime" className="self-start rounded-xl bg-panel p-6">
-              <h2 id="wakatime" className="text-lg font-bold">
+            <section aria-labelledby="wakatime" className={`${card} self-start p-5 sm:p-8`}>
+              <h2 id="wakatime" className="text-2xl">
                 WakaTime
               </h2>
               <Wakatime />
@@ -114,12 +114,12 @@ export function Dashboard() {
         </>
       ) : (
         <div className="mt-10 max-w-xl">
-          <h2 className="text-2xl font-extrabold tracking-tight">Profilmu belum dibuat</h2>
-          <p className="mt-2 text-muted">
+          <h2 className="text-3xl">Profilmu belum dibuat</h2>
+          <p className="mt-3 text-muted">
             Commate perlu membaca commit publikmu setahun terakhir sebelum bisa mencari teman tim.
           </p>
           <form action={refresh}>
-            <button disabled={busy} className={`${button.primary} mt-5`}>
+            <button disabled={busy} className={`${button.primary} mt-6`}>
               {busy ? "Membaca GitHub, sekitar 5 detik..." : "Buat profil dari GitHub"}
             </button>
           </form>
@@ -132,7 +132,7 @@ export function Dashboard() {
 function Summary({ profile }: { profile: SavedProfile }) {
   const { commits, repos, activeDays, hours } = profile;
   return (
-    <p className="mt-6 max-w-3xl text-xl leading-relaxed text-muted sm:text-2xl sm:leading-relaxed [&_strong]:whitespace-nowrap [&_strong]:text-ink">
+    <p className="mt-10 max-w-3xl font-serif text-2xl leading-normal font-light text-muted sm:text-[1.75rem] sm:leading-normal [&_strong]:font-light [&_strong]:whitespace-nowrap [&_strong]:text-ink">
       <strong>{number.format(commits)} commit</strong> di{" "}
       <strong>{repos} repo publik</strong> selama 12 bulan terakhir. Aktif{" "}
       <strong>{activeDays} hari</strong> dari 90 hari terakhir.
@@ -157,18 +157,18 @@ function Skills({ skills }: { skills: Skill[] }) {
     );
   }
   return (
-    <ol className="mt-6 grid gap-5">
+    <ol className="mt-8 grid gap-6">
       {skills.map((skill) => (
         <li key={skill.name} className="grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr]">
-          <h3 className="font-bold">{skill.name}</h3>
+          <h3 className="font-medium">{skill.name}</h3>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex min-h-6 items-center gap-2">
               <div
                 aria-hidden
-                className="h-5 rounded-r bg-ink"
+                className="h-3 rounded-r bg-ink"
                 style={{ width: `calc((100% - 2.25rem) * ${skill.score / 100})` }}
               />
-              <span className="text-sm font-semibold tabular-nums">{skill.score}</span>
+              <span className="text-sm font-medium tabular-nums">{skill.score}</span>
             </div>
             <p className="mt-1 text-sm text-muted">{evidenceFor(skill)}</p>
           </div>
@@ -196,14 +196,14 @@ function Wakatime() {
   if (!connected) {
     return (
       <>
-        <p className="mt-3 font-semibold">Belum terhubung</p>
+        <p className="mt-4 font-medium">Belum terhubung</p>
         <p className="mt-1 text-muted">
           {available
             ? "Skor kamu sekarang hanya dari GitHub. WakaTime menambah bukti dari jam ngoding dan tidak pernah menurunkan skor."
             : "Server ini belum mengaktifkan WakaTime, jadi skor hanya dari GitHub."}
         </p>
         {available && (
-          <a href={WAKATIME_CONNECT} className={`${button.secondary} mt-4`}>
+          <a href={WAKATIME_CONNECT} className={`${button.secondary} mt-6`}>
             Hubungkan WakaTime
           </a>
         )}
@@ -213,7 +213,7 @@ function Wakatime() {
 
   return (
     <>
-      <p className="mt-3 font-semibold">Terhubung</p>
+      <p className="mt-4 font-medium">Terhubung</p>
       <p className="mt-1 text-muted">
         {hours === null
           ? "WakaTime masih menyiapkan statistikmu. Perbarui profil lagi nanti."
@@ -223,13 +223,13 @@ function Wakatime() {
         <p className="mt-3 text-sm text-muted">Koneksi di profil demo ini hanya contoh.</p>
       ) : (
         <form action={disconnect}>
-          <button disabled={busy} className={`${button.secondary} mt-4`}>
+          <button disabled={busy} className={`${button.secondary} mt-6`}>
             {busy ? "Memutuskan..." : "Putuskan WakaTime"}
           </button>
         </form>
       )}
       {error && (
-        <p role="alert" className="mt-3 font-semibold">
+        <p role="alert" className="mt-3 font-medium">
           {error}
         </p>
       )}
