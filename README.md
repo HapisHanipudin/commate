@@ -11,12 +11,12 @@ Commate membantu developer mencari teman tim. Skill kamu dibaca dari repo publik
 
 ## Isi v1
 
-- Demo Mode tanpa akun, dengan 15 profil developer fiktif
-- Login GitHub yang hanya bisa membaca data publik
+- Mode demo tanpa akun, dengan 15 profil developer fiktif
+- Masuk dengan GitHub, dan Commate hanya bisa membaca data publik
 - Profil skill dari commit 12 bulan terakhir: bahasa, framework, repo yang menjadi buktinya, dan hari aktif
 - WakaTime opsional, yang bisa menaikkan skor skill tetapi tidak pernah menurunkannya
 - Top 3 teman tim dengan skor, alasan, dan perbandingan skill, dari kebutuhan yang kamu tulis sendiri atau filter peran dan tech stack
-- Tema terang dan gelap, dari layar 320 px sampai desktop
+- Tema terang dan gelap, dari layar 320 px sampai desktop, dan semuanya bisa dipakai dengan keyboard saja
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/match-dark.png">
@@ -62,12 +62,31 @@ flowchart LR
 | Embedding | Workers AI dengan `bge-m3`, model multibahasa yang mengerti kebutuhan berbahasa Indonesia |
 | Repo      | Bun workspaces dan TypeScript                                                             |
 
+Kalau mau membaca kodenya, mulai dari sini:
+
+| Folder                                       | Isi                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| [`packages/shared/src`](packages/shared/src) | Rumus skor, daftar skill, data demo, dan bentuk data antara API dan web   |
+| [`apps/api/src/routes`](apps/api/src/routes) | Endpoint untuk masuk, profil, dan pencarian                               |
+| [`apps/api/src/lib`](apps/api/src/lib)       | Sesi, OAuth, enkripsi token, serta klien GitHub, WakaTime, dan Workers AI |
+| [`apps/web/src/app`](apps/web/src/app)       | Halaman, dengan komponennya masing-masing                                 |
+
 Beberapa keputusan di baliknya:
 
 - API, web, dan data demo memakai kode skor yang sama dari `packages/shared`. Contoh di halaman depan adalah hasil hitungan sungguhan.
 - Semua halaman web statis dan mengambil data langsung dari API, jadi Worker web tidak menyimpan secret apa pun.
-- Sesi disimpan di cookie `httpOnly`, `state` OAuth terikat ke browser yang memulainya, dan token OAuth dienkripsi sebelum masuk database.
-- Tes API menjalankan migrasi yang sama dengan produksi di Postgres sementara (PGlite). Hanya GitHub, WakaTime, dan Workers AI yang ditiru.
+- API hanya mengembalikan fakta tentang sebuah hasil. Kalimatnya disusun di web, jadi copy bisa diubah tanpa menyentuh API.
+
+## Keamanan dan privasi
+
+- Masuk dengan GitHub tidak meminta scope apa pun, jadi repo privat tidak bisa dibaca.
+- OAuth memakai `state` yang terikat ke browser yang memulainya, ditambah PKCE untuk GitHub.
+- Sesi berlaku 7 hari di cookie `httpOnly` dengan prefix `__Host-`. Token GitHub dan WakaTime dienkripsi dengan AES-GCM sebelum masuk database dan tidak pernah dikirim ke browser.
+- Pencarian dan pembaruan profil dibatasi 20 kali per menit untuk tiap akun. Mode demo dan proses masuk dibatasi 100 kali per menit untuk tiap alamat IP.
+- Halaman web memakai Content Security Policy yang hanya mengizinkan koneksi ke API Commate.
+- Nama, foto, serta skill beserta buktinya terlihat oleh pengguna lain yang sudah masuk. Pengunjung mode demo hanya melihat profil fiktif.
+
+Yang belum ada: tombol hapus akun, dan cara mengakhiri sesi di perangkat lain.
 
 ## Menjalankan di lokal
 
@@ -100,20 +119,20 @@ cd ../..
 bun run dev
 ```
 
-Buka http://localhost:3000 dan pilih Coba Demo Mode. API ada di http://localhost:8787.
+Buka http://localhost:3000 dan pilih "Coba mode demo". API ada di http://localhost:8787.
 
 Tanpa akun Cloudflare, ganti `bun run dev` dengan `bun run dev:api --local` dan `bun run dev:web` di dua terminal. Pencarian tetap jalan, hanya tanpa perbandingan makna kalimat.
 
 ### Env var
 
-Semua isian lokal ada di `apps/api/.dev.vars`. Nilai dari `.dev.vars.example` sudah cukup untuk Demo Mode.
+Semua isian lokal ada di `apps/api/.dev.vars`. Nilai dari `.dev.vars.example` sudah cukup untuk mode demo.
 
 | Nama                                              | Kapan diperlukan          | Isi                                                                                                  |
 | ------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `JWT_SECRET`                                      | Selalu                    | String acak minimal 32 karakter, untuk menandatangani sesi dan mengenkripsi token OAuth              |
 | `WEB_URL`                                         | Selalu                    | Alamat web, tujuan redirect setelah login                                                            |
 | `NEON_DATABASE_URL`                               | Migrasi, seed, dan studio | URL Postgres. Worker tidak membacanya, karena koneksinya lewat Hyperdrive                            |
-| `GITHUB_CLIENT_ID` dan `GITHUB_CLIENT_SECRET`     | Login GitHub              | GitHub OAuth App dengan callback `http://localhost:8787/api/auth/github/callback`                    |
+| `GITHUB_CLIENT_ID` dan `GITHUB_CLIENT_SECRET`     | Masuk dengan GitHub       | GitHub OAuth App dengan callback `http://localhost:8787/api/auth/github/callback`                    |
 | `WAKATIME_CLIENT_ID` dan `WAKATIME_CLIENT_SECRET` | Hubungkan WakaTime        | WakaTime OAuth App dengan redirect URI `http://localhost:8787/api/auth/wakatime/callback`            |
 | `CORS_ORIGINS`                                    | Opsional                  | Alamat web lain yang boleh memakai API, dipisah koma                                                 |
 | `NEXT_PUBLIC_API_URL`                             | Opsional, saat build web  | Alamat API. Tanpa ini, development memakai `http://localhost:8787` dan produksi memakai API produksi |
@@ -126,6 +145,8 @@ bun run lint
 bun run test
 bun run build
 ```
+
+Tes API menjalankan migrasi yang sama dengan produksi di Postgres sementara (PGlite). Hanya GitHub, WakaTime, dan Workers AI yang ditiru. Tes web merender halaman di DOM tiruan dan memeriksa keadaan yang jarang terlihat: hasil kosong, permintaan gagal, sesi habis, WakaTime gagal, dan nama yang sangat panjang.
 
 Setelah mengubah `schema.ts`, buat migrasinya dengan `bun run db:generate` di `apps/api`. Setelah mengubah data demo, perbarui embedding-nya dengan `bun run db:embed`.
 
