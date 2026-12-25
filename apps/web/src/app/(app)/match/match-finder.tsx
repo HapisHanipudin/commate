@@ -79,7 +79,11 @@ export function MatchFinder() {
         aria-busy={loading}
         className="mt-12 scroll-mt-[50vh] rounded-3xl outline-offset-8"
       >
-        {loading && !data && <Loading>Mencocokkan skill kamu dengan developer lain...</Loading>}
+        {loading && !data && (
+          <div className="min-h-svh">
+            <Loading>Mencocokkan skill kamu dengan developer lain...</Loading>
+          </div>
+        )}
         {!loading && error && (
           <Problem title="Pencarian gagal" onRetry={() => setAttempt(attempt + 1)}>
             {error}

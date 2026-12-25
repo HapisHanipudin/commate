@@ -53,7 +53,8 @@ export function Session({ children }: { children: React.ReactNode }) {
           </div>
         </Stage>
       ) : (
-        <div className={content}>
+        // As high as the screen, so the footer has no place to jump from.
+        <div className={`${content} min-h-svh`}>
           <Loading>Memuat datamu...</Loading>
         </div>
       )}

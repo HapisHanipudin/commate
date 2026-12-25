@@ -15,7 +15,7 @@ export function SkillMirror({ you, mate }: { you: Person; mate: Person }) {
         <col />
       </colgroup>
       <thead>
-        <tr className="text-sm">
+        <tr className="text-[0.8125rem]">
           <th scope="col" className="truncate pb-2 text-right font-medium">
             {you.name}
           </th>

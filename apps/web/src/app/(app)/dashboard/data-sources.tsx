@@ -51,7 +51,7 @@ export function DataSources({
       </p>
       <RequestButton
         request={refresh}
-        busy="Membaca GitHub, sekitar 5 detik..."
+        busy="Membaca GitHub..."
         look="secondary"
         disabled={isDemo}
         className="mt-4"
