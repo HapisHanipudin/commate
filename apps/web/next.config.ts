@@ -1,10 +1,11 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  // The shared package ships TypeScript source.
+  transpilePackages: ["@commate/shared"],
+  // `next dev` would otherwise write an AGENTS.md into the repository.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+};
 
 export default nextConfig;
-
-// Enable calling `getCloudflareContext()` in `next dev`.
-// See https://opennext.js.org/cloudflare/bindings#local-access-to-bindings.
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-initOpenNextCloudflareForDev();

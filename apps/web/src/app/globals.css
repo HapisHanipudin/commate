@@ -1,26 +1,81 @@
 @import "tailwindcss";
 
+/*
+ * Two inks. Text color stands for you and the accent stands for the other
+ * person. The accent has no other job, so every chart explains itself.
+ */
 :root {
-	--background: #ffffff;
-	--foreground: #171717;
+  color-scheme: light dark;
+
+  --paper: light-dark(#ffffff, #121316);
+  --panel: light-dark(#f2f3f5, #1c1e22);
+  --line: light-dark(#d7dae0, #363a42);
+  --ink: light-dark(#17181c, #f1f2f4);
+  --muted: light-dark(#535862, #a8aeb9);
+  --mate: light-dark(#d63b10, #fc6a3b);
+}
+
+/* The toggle only picks a color scheme, light-dark() does the rest. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), sans-serif;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-mate: var(--mate);
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-	}
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  select,
+  summary,
+  label:has(input[type="checkbox"]) {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  progress {
+    accent-color: var(--ink);
+    /* Browsers stop drawing their moving bar once the reset touches the border. */
+    border: revert;
+  }
 }
 
-body {
-	background: var(--background);
-	color: var(--foreground);
-	font-family: Arial, Helvetica, sans-serif;
+/* Most responses arrive sooner than this, so a loading text would only flicker. */
+@utility appear-late {
+  animation: appear 0s 300ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
 }
