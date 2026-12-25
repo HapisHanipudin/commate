@@ -130,7 +130,8 @@ const queryViewer = async <T extends Viewer>(token: string, query: string) => {
 const toUser = ({ databaseId, login, name, avatarUrl }: Viewer) => ({
   githubId: String(databaseId),
   username: login,
-  name,
+  // A blank name would leave the profile without a heading.
+  name: name?.trim() || null,
   avatarUrl,
 });
 

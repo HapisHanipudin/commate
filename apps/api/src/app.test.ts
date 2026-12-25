@@ -255,6 +255,13 @@ describe("GitHub sign-in", () => {
     ]);
   });
 
+  test("stores a blank name as no name", async () => {
+    upstream["https://api.github.com/graphql"] = { data: { viewer: viewer({ name: "  " }) } };
+    await signIn();
+    const [user] = await db.select().from(schema.users);
+    expect(user!.name).toBeNull();
+  });
+
   test("keeps personal data out of the logs when the database refuses it", async () => {
     // Postgres has no way to store this character.
     upstream["https://api.github.com/graphql"] = { data: { viewer: viewer({ name: "Octo\0" }) } };
