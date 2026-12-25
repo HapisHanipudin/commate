@@ -42,6 +42,19 @@ export function Loading({ children }: { children: React.ReactNode }) {
   );
 }
 
+export const Chevron = ({ className }: { className: string }) => (
+  <svg
+    viewBox="0 0 12 12"
+    className={`size-3 ${className}`}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    aria-hidden
+  >
+    <path d="m2 4 4 4 4-4" />
+  </svg>
+);
+
 export function GithubMark() {
   return (
     <svg viewBox="0 0 16 16" className="size-5 shrink-0" fill="currentColor" aria-hidden>

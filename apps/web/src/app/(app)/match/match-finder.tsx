@@ -6,13 +6,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/session";
-import { Loading, Problem, button, card } from "@/components/ui";
+import { Chevron, Loading, Problem, button, card } from "@/components/ui";
 import { findMatches } from "@/lib/api";
 import { CandidateCard } from "./candidate-card";
 
 const MAX_PROMPT = 300;
 const MAX_SKILLS = 5;
 const STACK = "tech-stack";
+const RESULTS = "hasil";
 
 type Answer = { query: string; attempt: number; data?: MatchResponse; error?: string };
 
@@ -54,6 +55,11 @@ export function MatchFinder() {
   const need = readNeed(query);
   const loading = answer?.query !== query || answer.attempt !== attempt;
   const { data, error } = answer ?? {};
+  // Only the filters go. The sentence never rules anybody out, and it took effort to write.
+  const unfiltered =
+    need.role || need.skills.length > 0
+      ? `/match${need.prompt ? `?${new URLSearchParams({ prompt: need.prompt })}` : ""}`
+      : undefined;
 
   return (
     <>
@@ -61,9 +67,20 @@ export function MatchFinder() {
       <p className="mt-4 mb-8 text-lg text-muted sm:mb-10">
         Tulis kebutuhanmu, atau biarkan kosong untuk melihat siapa yang paling melengkapi skill kamu.
       </p>
-      <Filters query={query} skills={data?.availableSkills ?? []} />
+      <Filters
+        query={query}
+        skills={data?.availableSkills ?? []}
+        loading={loading}
+        unfiltered={unfiltered}
+      />
 
-      <section aria-label="Hasil" aria-busy={loading} className="mt-12">
+      {/* The margin leaves the results at least the lower half of the screen after a search. */}
+      <section
+        id={RESULTS}
+        aria-label="Hasil"
+        aria-busy={loading}
+        className="mt-12 scroll-mt-[50vh]"
+      >
         {loading && !data && <Loading>Mencocokkan skill kalian...</Loading>}
         {!loading && error && (
           <Problem title="Pencarian gagal">
@@ -78,19 +95,24 @@ export function MatchFinder() {
           </Problem>
         )}
         {data && (
-          <Results
-            data={data}
-            loading={loading}
-            filtered={need.role !== undefined || need.skills.length > 0}
-            viewer={me.profile}
-          />
+          <Results data={data} loading={loading} unfiltered={unfiltered} viewer={me.profile} />
         )}
       </section>
     </>
   );
 }
 
-function Filters({ query, skills }: { query: string; skills: string[] }) {
+function Filters({
+  query,
+  skills,
+  loading,
+  unfiltered,
+}: {
+  query: string;
+  skills: string[];
+  loading: boolean;
+  unfiltered?: string;
+}) {
   const need = readNeed(query);
   const [draft, setDraft] = useState({ query, ...need });
   // Back and "Hapus filter" change the URL without touching the fields.
@@ -105,8 +127,16 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
     <Form
       action="/match"
       scroll={false}
-      // Enter inside the list submits too, and focus then returns to its button.
-      onSubmit={() => document.getElementById(STACK)?.togglePopover(false)}
+      onSubmit={() => {
+        // Enter inside the list submits too, and focus then returns to its button.
+        document.getElementById(STACK)?.togglePopover(false);
+        // On a phone the results start below the screen, or behind the keyboard.
+        if (matchMedia("(pointer: coarse)").matches) (document.activeElement as HTMLElement).blur();
+        document.getElementById(RESULTS)?.scrollIntoView({
+          block: "nearest",
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+      }}
       className={`${card} grid gap-6 p-5 sm:p-8`}
     >
       <div>
@@ -120,6 +150,13 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
           maxLength={MAX_PROMPT}
           value={draft.prompt ?? ""}
           onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
+          // Enter searches, as in any search field. Shift+Enter still starts a new line.
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }}
+          enterKeyHint="search"
           placeholder="Contoh: yang bisa bikin tampilan pakai React buat hackathon"
           className={`${field} mt-2 block min-h-18.5 resize-y py-3 field-sizing-content placeholder:text-muted sm:min-h-12.5`}
         />
@@ -197,9 +234,15 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
           </div>
         </fieldset>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:col-span-2 lg:col-span-1 lg:self-end">
-          <button className={button.primary}>Cari teman tim</button>
-          {(need.prompt || need.role || need.skills.length > 0) && (
-            <Link href="/match" scroll={false} className="py-2.5 font-medium underline underline-offset-4">
+          <button className={`${button.primary} min-w-40`}>
+            {loading ? "Mencari..." : "Cari teman tim"}
+          </button>
+          {unfiltered && (
+            <Link
+              href={unfiltered}
+              scroll={false}
+              className="py-2.5 font-medium underline underline-offset-4"
+            >
               Hapus filter
             </Link>
           )}
@@ -209,33 +252,20 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
   );
 }
 
-const Chevron = ({ className }: { className: string }) => (
-  <svg
-    viewBox="0 0 12 12"
-    className={`size-3 ${className}`}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.75"
-    aria-hidden
-  >
-    <path d="m2 4 4 4 4-4" />
-  </svg>
-);
-
 function Results({
   data,
   loading,
-  filtered,
+  unfiltered,
   viewer,
 }: {
   data: MatchResponse;
   loading: boolean;
-  filtered: boolean;
+  unfiltered?: string;
   viewer: Profile;
 }) {
   const { results, semantic } = data;
   const empty = results.length === 0;
-  const title = empty ? "Belum ada yang cocok" : `Top ${results.length} teman tim buat kamu`;
+  const title = empty ? "Belum ada yang cocok" : `Top ${results.length} teman\u00a0tim buat kamu`;
 
   return (
     <div className={loading ? "opacity-50 transition-opacity" : "transition-opacity"}>
@@ -244,13 +274,13 @@ function Results({
       </div>
       {empty && (
         <p className="mt-3 max-w-2xl text-muted">
-          {filtered
+          {unfiltered
             ? "Tidak ada developer yang memenuhi semua filter itu. Kurangi filternya, lalu cari lagi."
             : "Belum ada developer lain di Commate. Ajak temanmu masuk, lalu cari lagi."}
         </p>
       )}
-      {empty && filtered && (
-        <Link href="/match" scroll={false} className={`${button.secondary} mt-6`}>
+      {empty && unfiltered && (
+        <Link href={unfiltered} scroll={false} className={`${button.secondary} mt-6`}>
           Hapus filter
         </Link>
       )}
