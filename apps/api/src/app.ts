@@ -1,88 +1,79 @@
-import { createRoute, z } from "@hono/zod-openapi";
-import { getValidatedEnv } from "./env";
-import { createRouter } from "./factory";
-import { corsMiddleware } from "./middlewares/cors";
-import { authRoutes } from "./modules/auth";
-import { matchRoutes } from "./modules/match";
-import { profileRoutes } from "./modules/profile";
+import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
+import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
+import { secureHeaders } from "hono/secure-headers";
+import { createDb, createPool } from "./db";
+import { addDocs } from "./docs";
+import { envSchema } from "./env";
+import { createRouter, type AppContext } from "./factory";
+import { logError } from "./lib/log";
+import { authRoutes } from "./routes/auth";
+import { matchRoutes } from "./routes/match";
+import { profileRoutes } from "./routes/profile";
 
 const app = createRouter();
 
-app.use("*", corsMiddleware);
-
-app.use("*", async (c, next) => {
-  try {
-    getValidatedEnv(c.env);
-    await next();
-  } catch {
-    return c.json({ message: "Invalid environment variables" }, 500);
+app.onError((error, c) => {
+  if (error instanceof HTTPException) {
+    return c.json({ message: error.message || "Permintaan ditolak." }, error.status);
   }
+  logError(`${c.req.method} ${c.req.path} failed`, error);
+  return c.json({ message: "Server Commate sedang bermasalah. Tunggu sebentar, lalu coba lagi." }, 500);
 });
 
-app.route("/", authRoutes);
-app.route("/", profileRoutes);
-app.route("/", matchRoutes);
-
-const docRoute = createRoute({
-  method: "get",
-  path: "/doc",
-  tags: ["Docs"],
-  responses: {
-    200: {
-      description: "OpenAPI JSON spec",
-      content: {
-        "application/json": {
-          schema: z.any(),
-        },
-      },
-    },
-  },
-});
-
-const referenceRoute = createRoute({
-  method: "get",
-  path: "/reference",
-  tags: ["Docs"],
-  responses: {
-    200: {
-      description: "Scalar docs UI",
-      content: {
-        "text/html": {
-          schema: z.string(),
-        },
-      },
-    },
-  },
-});
-
-app.openapi(docRoute, (c) => {
-  return c.json(
-    app.getOpenAPI31Document({
-      openapi: "3.1.0",
-      info: {
-        title: "Commate API",
-        version: "1.0.0",
-      },
-    }),
-    200,
+const toPattern = (origin: string) =>
+  new RegExp(
+    `^${origin.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", "[a-z0-9-]+")}$`,
   );
+
+const isAllowedOrigin = (origin: string, c: AppContext) =>
+  origin === new URL(c.env.WEB_URL).origin ||
+  (c.env.CORS_ORIGINS ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .some((item) => toPattern(item).test(origin));
+
+app.use(secureHeaders());
+
+app.use("/api/*", async (c, next) => {
+  const parsed = envSchema.safeParse(c.env);
+  if (!parsed.success) {
+    // Names only: the values are secrets.
+    const invalid = parsed.error.issues.map((issue) => issue.path.join("."));
+    console.error({ message: "invalid environment", invalid });
+    return c.json({ message: "Server belum dikonfigurasi dengan benar." }, 500);
+  }
+  // Every answer belongs to one person.
+  c.header("Cache-Control", "no-store");
+  await next();
 });
 
-app.openapi(referenceRoute, (c) => {
-  const html = `<!doctype html>
-<html>
-  <head>
-    <meta charset=\"utf-8\" />
-    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />
-    <title>Commate API Reference</title>
-  </head>
-  <body>
-    <script id=\"api-reference\" data-url=\"/doc\"></script>
-    <script src=\"https://cdn.jsdelivr.net/npm/@scalar/api-reference\"></script>
-  </body>
-</html>`;
+app.use(
+  "/api/*",
+  cors({
+    origin: (origin, c) => (isAllowedOrigin(origin, c) ? origin : null),
+    credentials: true,
+    allowMethods: ["GET", "POST", "DELETE"],
+    allowHeaders: ["Content-Type"],
+    maxAge: 600,
+  }),
+  csrf({ origin: isAllowedOrigin }),
+  // The longest valid search is far below this.
+  bodyLimit({ maxSize: 10 * 1024 }),
+);
 
-  return c.html(html, 200);
+app.use("/api/*", async (c, next) => {
+  const pool = createPool(c.env.HYPERDRIVE.connectionString);
+  c.set("db", createDb(pool));
+  await next();
+  await pool.end();
 });
+
+app.route("/api", authRoutes);
+app.route("/api", profileRoutes);
+app.route("/api", matchRoutes);
+addDocs(app);
 
 export { app };

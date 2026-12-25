@@ -1,44 +1,16 @@
-import parser from "@typescript-eslint/parser";
-import reactHooks from "eslint-plugin-react-hooks";
-import react from "eslint-plugin-react";
-import tsPlugin from "@typescript-eslint/eslint-plugin";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
 
-export default [
+export default defineConfig([
+  ...nextVitals,
+  ...nextTypescript,
+  // GitHub already serves avatars in the right size.
+  { rules: { "@next/next/no-img-element": "off" } },
   {
-    ignores: [
-      ".next",
-      ".open-next",
-      ".git",
-      "node_modules",
-      "cloudflare-env.d.ts",
-    ],
+    files: ["**/*.{ts,tsx}"],
+    // `{ scroll, ...props }` names a prop to leave it out.
+    rules: { "@typescript-eslint/no-unused-vars": ["warn", { ignoreRestSiblings: true }] },
   },
-  {
-    files: ["**/*.{js,jsx,ts,tsx}"],
-    languageOptions: {
-      parser,
-      parserOptions: {
-        ecmaVersion: 2024,
-        sourceType: "module",
-        ecmaFeatures: {
-          jsx: true,
-        },
-      },
-      globals: {
-        React: "readonly",
-      },
-    },
-    plugins: {
-      "react-hooks": reactHooks,
-      react,
-      "@typescript-eslint": tsPlugin,
-    },
-    rules: {
-      "no-console": ["warn", { allow: ["warn", "error"] }],
-      "react-hooks/rules-of-hooks": "error",
-      "react/react-in-jsx-scope": "off",
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-unused-vars": "off",
-    },
-  },
-];
+  globalIgnores([".next/**", ".open-next/**", ".wrangler/**", "next-env.d.ts"]),
+]);

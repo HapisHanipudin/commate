@@ -1,12 +1,6 @@
-// Shared types antara web dan api
-export type SkillVector = {
-  language: string;
-  score: number;
-}[];
-
-export type MatchResult = {
-  username: string;
-  avatarUrl: string;
-  matchScore: number;
-  topSkills: string[];
-};
+export * from "./catalog";
+export * from "./demo";
+export * from "./match";
+export * from "./profile";
+export * from "./roles";
+export * from "./schemas";

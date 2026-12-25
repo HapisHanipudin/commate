@@ -1,26 +1,146 @@
 @import "tailwindcss";
 
+/*
+ * Two inks. Text color stands for you and the accent stands for the other
+ * person. The accent has no other job, so every chart explains itself.
+ */
 :root {
-	--background: #ffffff;
-	--foreground: #171717;
+  color-scheme: light dark;
+
+  --paper: light-dark(#f7f7f8, #121316);
+  --panel: light-dark(#ffffff, #1a1c20);
+  --line: light-dark(#e1e3e7, #2f323a);
+  /* Outlines controls, so it keeps 3:1 against paper and panel. */
+  --edge: light-dark(#868b95, #6f7480);
+  --ink: light-dark(#17181c, #f1f2f4);
+  --muted: light-dark(#535862, #a8aeb9);
+  --mate: light-dark(#c93c10, #fc6a3b);
+}
+
+/* The toggle only picks a color scheme, light-dark() does the rest. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/*
+ * Windows high contrast paints over every background except its own colors.
+ * Bars, chosen options and main buttons need theirs, so they borrow those.
+ */
+@media (forced-colors: active) {
+  :root {
+    --paper: Canvas;
+    --line: GrayText;
+    --edge: CanvasText;
+    --ink: CanvasText;
+    --muted: CanvasText;
+    --mate: CanvasText;
+  }
+
+  /* A mix of its colors does not count as its own. */
+  [class*="bg-ink"],
+  [class*="color-mix"] {
+    forced-color-adjust: none;
+  }
+
+  ::placeholder {
+    color: GrayText;
+  }
 }
 
 @theme inline {
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), sans-serif;
+  --font-serif: var(--font-source-serif), serif;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-mate: var(--mate);
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-	}
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-source-serif), serif;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  select,
+  summary,
+  label:has(input[type="checkbox"]) {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  button[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  progress {
+    accent-color: var(--ink);
+    /* Browsers stop drawing their moving bar once the reset touches the border. */
+    border: revert;
+  }
 }
 
-body {
-	background: var(--background);
-	color: var(--foreground);
-	font-family: Arial, Helvetica, sans-serif;
+/* The accent as light. It comes from the right, the other person's side in every chart. */
+@utility glow {
+  background-image: radial-gradient(60% 70% at 100% 100%, rgb(252 106 59 / 0.2), transparent);
+}
+
+/* Small print for names of figures. */
+@utility caps {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* A popover below its button, or above it when the least height does not fit there.
+   Browsers without anchors open it in the middle of the screen. */
+@utility dropdown {
+  position-anchor: auto;
+  position-area: bottom center;
+  position-try: flip-block;
+  inset-block: 0.5rem;
+  min-height: min(15rem, 40dvh);
+  max-height: min(26rem, 100% - 1rem);
+  margin: auto;
+}
+
+/* Most responses arrive sooner than this, so a loading text would only flicker. */
+@utility appear-late {
+  animation: appear 0s 300ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
 }

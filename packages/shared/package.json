@@ -1,8 +1,12 @@
 {
   "name": "@commate/shared",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

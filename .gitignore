@@ -9,6 +9,9 @@ dist
 .open-next/
 .next/
 
+# local database (bun run db:local)
+.pglite/
+
 # code coverage
 coverage
 *.lcov

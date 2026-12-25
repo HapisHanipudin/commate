@@ -1,6 +1,17 @@
-GITHUB_CLIENT_ID=isi_nanti
-GITHUB_CLIENT_SECRET=isi_nanti
-WAKATIME_CLIENT_ID=isi_nanti
-WAKATIME_CLIENT_SECRET=isi_nanti
-NEON_DATABASE_URL=isi_nanti
-JWT_SECRET=random_string_panjang_minimal_32_karakter
+# Salin ke .dev.vars. Nilai di sini sudah cukup untuk mode demo di lokal.
+
+WEB_URL=http://localhost:3000
+JWT_SECRET=ganti-dengan-string-acak-minimal-32-karakter
+
+# Dipakai db:migrate, db:seed, dan db:studio. Worker sendiri memakai Hyperdrive.
+NEON_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres
+
+# Opsional: GitHub OAuth App.
+# Callback URL: http://localhost:8787/api/auth/github/callback
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+
+# Opsional: WakaTime OAuth App.
+# Redirect URI: http://localhost:8787/api/auth/wakatime/callback
+WAKATIME_CLIENT_ID=
+WAKATIME_CLIENT_SECRET=
