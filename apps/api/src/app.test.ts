@@ -525,4 +525,5 @@ test("migrating a database with old rows keeps the users", async () => {
   const { rows } = await old.query("SELECT username, is_demo FROM users");
   expect(rows).toEqual([{ username: "lama", is_demo: false }]);
   await old.close();
-});
+  // This starts a second Postgres.
+}, 30_000);
