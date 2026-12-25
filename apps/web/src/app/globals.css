@@ -93,6 +93,18 @@
   color: var(--muted);
 }
 
+/* A popover below its button, or above it when the least height does not fit there.
+   Browsers without anchors open it in the middle of the screen. */
+@utility dropdown {
+  position-anchor: auto;
+  position-area: bottom center;
+  position-try: flip-block;
+  inset-block: 0.5rem;
+  min-height: min(15rem, 40dvh);
+  max-height: min(26rem, 100% - 1rem);
+  margin: auto;
+}
+
 /* Most responses arrive sooner than this, so a loading text would only flicker. */
 @utility appear-late {
   animation: appear 0s 300ms both;

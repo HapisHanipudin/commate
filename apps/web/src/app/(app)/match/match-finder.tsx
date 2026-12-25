@@ -12,6 +12,7 @@ import { CandidateCard } from "./candidate-card";
 
 const MAX_PROMPT = 300;
 const MAX_SKILLS = 5;
+const STACK = "tech-stack";
 
 type Answer = { query: string; attempt: number; data?: MatchResponse; error?: string };
 
@@ -57,12 +58,12 @@ export function MatchFinder() {
   return (
     <>
       <h1 className="text-4xl sm:text-5xl">Cari teman tim</h1>
-      <p className="mt-4 mb-10 max-w-2xl text-lg text-muted">
+      <p className="mt-4 mb-8 text-lg text-muted sm:mb-10">
         Tulis kebutuhanmu, atau biarkan kosong untuk melihat siapa yang paling melengkapi skill kamu.
       </p>
       <Filters query={query} skills={data?.availableSkills ?? []} />
 
-      <section aria-label="Hasil" aria-busy={loading} className="mt-14">
+      <section aria-label="Hasil" aria-busy={loading} className="mt-12">
         {loading && !data && <Loading>Mencocokkan skill kalian...</Loading>}
         {!loading && error && (
           <Problem title="Pencarian gagal">
@@ -95,11 +96,19 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
   // Back and "Hapus filter" change the URL without touching the fields.
   if (draft.query !== query) setDraft({ query, ...need });
 
+  // The skills to choose from come with the results, so there are none without them.
+  const options = [...new Set([...skills, ...need.skills])];
   const picked = draft.skills;
   const field = "w-full rounded-2xl border border-edge bg-paper px-4 hover:border-ink";
 
   return (
-    <Form action="/match" scroll={false} className={`${card} grid gap-6 p-5 sm:p-8`}>
+    <Form
+      action="/match"
+      scroll={false}
+      // Enter inside the list submits too, and focus then returns to its button.
+      onSubmit={() => document.getElementById(STACK)?.togglePopover(false)}
+      className={`${card} grid gap-6 p-5 sm:p-8`}
+    >
       <div>
         <label htmlFor="prompt" className="font-medium">
           Kamu butuh siapa?
@@ -107,55 +116,57 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
         <textarea
           id="prompt"
           name="prompt"
-          rows={2}
+          rows={1}
           maxLength={MAX_PROMPT}
           value={draft.prompt ?? ""}
           onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
           placeholder="Contoh: yang bisa bikin tampilan pakai React buat hackathon"
-          className={`${field} mt-2 block min-h-18.5 resize-y py-3 field-sizing-content placeholder:text-muted`}
+          className={`${field} mt-2 block min-h-18.5 resize-y py-3 field-sizing-content placeholder:text-muted sm:min-h-12.5`}
         />
       </div>
-      <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
+      <div className="grid gap-6 sm:grid-cols-[14rem_1fr] lg:grid-cols-[14rem_1fr_auto]">
         <div>
           <label htmlFor="role" className="font-medium">
             Peran
           </label>
-          <select
-            id="role"
-            name="role"
-            value={draft.role ?? ""}
-            onChange={(event) => setDraft({ ...draft, role: event.target.value as Role })}
-            className={`${field} mt-2 h-11 pl-3`}
-          >
-            <option value="">Semua peran</option>
-            {Object.entries(ROLE_LABELS).map(([role, label]) => (
-              <option key={role} value={role}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <div className="relative mt-2">
+            <select
+              id="role"
+              name="role"
+              value={draft.role ?? ""}
+              onChange={(event) => setDraft({ ...draft, role: event.target.value as Role })}
+              className={`${field} h-11 appearance-none`}
+            >
+              <option value="">Semua peran</option>
+              {Object.entries(ROLE_LABELS).map(([role, label]) => (
+                <option key={role} value={role}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <Chevron className="pointer-events-none absolute top-4 right-4" />
+          </div>
         </div>
         <fieldset>
           <legend className="font-medium">Tech stack</legend>
-          <details key={query} className="group mt-2">
-            <summary
-              className={`${field} flex min-h-11 list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden`}
-            >
-              {picked.length > 0 ? picked.join(", ") : "Semua tech stack"}
-              <svg
-                viewBox="0 0 12 12"
-                className="size-3 shrink-0 group-open:rotate-180"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                aria-hidden
-              >
-                <path d="m2 4 4 4 4-4" />
-              </svg>
-            </summary>
-            <p className="mt-3 text-sm text-muted">Pilih paling banyak {MAX_SKILLS}.</p>
-            <div className="-mx-1 mt-1 flex max-h-72 flex-wrap gap-2 overflow-y-auto p-1">
-              {[...new Set([...skills, ...need.skills])].map((skill) => {
+          <button
+            type="button"
+            popoverTarget={STACK}
+            disabled={options.length === 0}
+            className={`${field} mt-2 flex min-h-11 items-center justify-between gap-3 py-2 text-left disabled:opacity-60`}
+          >
+            {picked.length > 0 ? picked.join(", ") : "Semua tech stack"}
+            <Chevron className="shrink-0" />
+          </button>
+          <div
+            id={STACK}
+            popover="auto"
+            className="dropdown w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-edge bg-panel pt-4 text-ink open:flex"
+          >
+            <p className="px-4 text-sm text-muted">Pilih paling banyak {MAX_SKILLS}.</p>
+            {/* Relative, so the hidden checkboxes scroll along with their labels. */}
+            <div className="relative mt-2 flex flex-wrap gap-2 overflow-y-auto overscroll-contain px-4 pt-1 pb-4 [scrollbar-width:thin]">
+              {options.map((skill) => {
                 const checked = picked.includes(skill);
                 return (
                   <label
@@ -183,20 +194,33 @@ function Filters({ query, skills }: { query: string; skills: string[] }) {
                 );
               })}
             </div>
-          </details>
+          </div>
         </fieldset>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <button className={button.primary}>Cari teman tim</button>
-        {(need.prompt || need.role || need.skills.length > 0) && (
-          <Link href="/match" scroll={false} className="py-2.5 font-medium underline underline-offset-4">
-            Hapus filter
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:col-span-2 lg:col-span-1 lg:self-end">
+          <button className={button.primary}>Cari teman tim</button>
+          {(need.prompt || need.role || need.skills.length > 0) && (
+            <Link href="/match" scroll={false} className="py-2.5 font-medium underline underline-offset-4">
+              Hapus filter
+            </Link>
+          )}
+        </div>
       </div>
     </Form>
   );
 }
+
+const Chevron = ({ className }: { className: string }) => (
+  <svg
+    viewBox="0 0 12 12"
+    className={`size-3 ${className}`}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    aria-hidden
+  >
+    <path d="m2 4 4 4 4-4" />
+  </svg>
+);
 
 function Results({
   data,
@@ -224,6 +248,11 @@ function Results({
             ? "Tidak ada developer yang memenuhi semua filter itu. Kurangi filternya, lalu cari lagi."
             : "Belum ada developer lain di Commate. Ajak temanmu masuk, lalu cari lagi."}
         </p>
+      )}
+      {empty && filtered && (
+        <Link href="/match" scroll={false} className={`${button.secondary} mt-6`}>
+          Hapus filter
+        </Link>
       )}
       {!semantic && !empty && (
         <p className="mt-3 max-w-2xl text-muted">

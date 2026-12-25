@@ -3,6 +3,7 @@
 import { ROLE_LABELS, type Candidate, type Profile } from "@commate/shared";
 import { useState } from "react";
 import { firstName } from "@/lib/text";
+import { MatchReasons } from "./match-reasons";
 import { SkillMirror } from "./skill-mirror";
 
 export function SampleMatch({
@@ -40,18 +41,15 @@ export function SampleMatch({
       </div>
 
       {/* All three share one grid cell, so switching never changes the page height. */}
-      <div className="mt-6 grid">
+      <div className="mt-4 grid">
         {matches.map((mate, index) => (
           <div
             key={mate.username}
             className={`col-start-1 row-start-1 ${index === picked ? "" : "invisible"}`}
           >
-            <ul className="mb-7 grid gap-1 text-[0.9375rem]">
-              {mate.reasons.map((reason) => (
-                // The API talks to the viewer, but this viewer is a sample.
-                <li key={reason}>{reason.replace("kamu", you)}</li>
-              ))}
-            </ul>
+            <div className="mb-8">
+              <MatchReasons candidate={mate} />
+            </div>
             <SkillMirror
               you={{ name: you, skills: viewer.profile.skills }}
               mate={{ name: firstName(mate), skills: mate.profile.skills }}

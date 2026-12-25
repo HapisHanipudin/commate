@@ -1,14 +1,8 @@
 import { ROLE_LABELS, type Candidate, type Profile } from "@commate/shared";
+import { MatchReasons } from "@/components/match-reasons";
 import { SkillMirror } from "@/components/skill-mirror";
 import { Avatar, GithubMark, button, card } from "@/components/ui";
 import { evidenceFor, firstName } from "@/lib/text";
-
-const PARTS = [
-  { key: "need", label: "Sesuai kebutuhan" },
-  { key: "complement", label: "Melengkapi" },
-  { key: "overlap", label: "Sama-sama bisa" },
-  { key: "activity", label: "Aktif" },
-] as const;
 
 export function CandidateCard({
   candidate,
@@ -21,14 +15,13 @@ export function CandidateCard({
   wide: boolean;
   viewer: Profile;
 }) {
-  const { username, githubUrl, avatarUrl, profile, score, breakdown, reasons, missingSkills } =
-    candidate;
+  const { username, githubUrl, avatarUrl, profile, score } = candidate;
   const name = candidate.name ?? username;
   const shortName = firstName(candidate);
 
   return (
     <article
-      className={`${card} grid h-full content-start gap-8 p-5 wrap-anywhere sm:p-8 ${wide ? "lg:grid-cols-2 lg:gap-14" : ""}`}
+      className={`${card} grid h-full grid-rows-[auto_1fr_auto] gap-8 p-5 wrap-anywhere sm:p-8 ${wide ? "lg:grid-cols-2 lg:grid-rows-[1fr_auto] lg:gap-x-14" : ""}`}
     >
       <div>
         <div className="flex items-start gap-4">
@@ -52,54 +45,17 @@ export function CandidateCard({
           </p>
         </div>
 
-        <ul className="mt-6 grid gap-1">
-          {reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-          {missingSkills.length > 0 && (
-            <li className="text-muted">Belum ada bukti untuk {missingSkills.join(", ")}</li>
-          )}
-        </ul>
-
-        <dl className="mt-6 grid gap-1.5 text-sm">
-          {PARTS.map(({ key, label }) => {
-            const value = breakdown[key];
-            if (value === null) return null;
-            return (
-              <div key={key} className="grid grid-cols-[8.5rem_1fr] items-center gap-3">
-                <dt className="text-muted">{label}</dt>
-                <dd className="flex items-center gap-3">
-                  <span aria-hidden className="h-1 flex-1 rounded-full bg-line">
-                    <span
-                      className="block h-full rounded-full bg-muted"
-                      style={{ width: `${value}%` }}
-                    />
-                  </span>
-                  <span className="w-7 text-right font-medium tabular-nums">{value}</span>
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-
-        {githubUrl ? (
-          <a href={githubUrl} className={`${button.secondary} mt-8`}>
-            <GithubMark />
-            Buka GitHub {shortName}
-          </a>
-        ) : (
-          <p className="mt-8 text-sm text-muted">
-            Ini profil demo, jadi tidak ada akun GitHub yang bisa dibuka.
-          </p>
-        )}
+        <div className="mt-4">
+          <MatchReasons candidate={candidate} />
+        </div>
       </div>
 
-      <div>
+      <div className={`flex flex-col ${wide ? "lg:row-span-2" : ""}`}>
         <SkillMirror
           you={{ name: "Kamu", skills: viewer.skills }}
           mate={{ name: shortName, skills: profile.skills }}
         />
-        <details className="mt-5 text-sm">
+        <details className="mt-auto -mb-3 pt-5 text-sm open:mb-0">
           <summary className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
             Lihat bukti skill {shortName}
           </summary>
@@ -113,6 +69,17 @@ export function CandidateCard({
           </ul>
         </details>
       </div>
+
+      {githubUrl ? (
+        <a href={githubUrl} className={`${button.secondary} justify-self-start`}>
+          <GithubMark />
+          Buka GitHub {shortName}
+        </a>
+      ) : (
+        <p className="text-sm text-muted">
+          Ini profil demo, jadi tidak ada akun GitHub yang bisa dibuka.
+        </p>
+      )}
     </article>
   );
 }
