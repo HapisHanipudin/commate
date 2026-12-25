@@ -18,21 +18,23 @@ export function SampleMatch({
 
   return (
     <div>
-      <p className="font-semibold">
+      <p className="caps">
         Top 3 untuk {you}
         {role && `, ${ROLE_LABELS[role].toLowerCase()} developer`}
       </p>
-      <div role="group" aria-label="Pilih kandidat" className="mt-3 grid grid-cols-3 gap-2">
+      <div role="group" aria-label="Pilih kandidat" className="mt-4 grid grid-cols-3 gap-2">
         {matches.map((match, index) => (
           <button
             key={match.username}
             type="button"
             aria-pressed={index === picked}
             onClick={() => setPicked(index)}
-            className="min-h-14 rounded-lg border border-ink/50 bg-paper px-3 py-2 text-left transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper"
+            className="rounded-2xl border border-edge px-3.5 py-2.5 text-left transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper"
           >
             <span className="block text-sm">{firstName(match)}</span>
-            <span className="block text-xl font-extrabold tabular-nums">{match.score}</span>
+            <span className="block font-serif text-3xl leading-tight font-light tabular-nums">
+              {match.score}
+            </span>
           </button>
         ))}
       </div>
@@ -44,7 +46,7 @@ export function SampleMatch({
             key={mate.username}
             className={`col-start-1 row-start-1 ${index === picked ? "" : "invisible"}`}
           >
-            <ul className="mb-6 grid gap-1">
+            <ul className="mb-7 grid gap-1 text-[0.9375rem]">
               {mate.reasons.map((reason) => (
                 // The API talks to the viewer, but this viewer is a sample.
                 <li key={reason}>{reason.replace("kamu", you)}</li>

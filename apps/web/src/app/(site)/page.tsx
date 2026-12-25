@@ -49,80 +49,84 @@ const NOT_READ = [
 export default function LandingPage() {
   return (
     <>
+      {/* The halves meet in the middle of the page, like the two sides of the chart. */}
       <section className="grid lg:grid-cols-2">
-        <div className="mx-auto w-full max-w-xl px-5 py-12 sm:px-8 lg:mr-0 lg:max-w-[36rem] lg:py-24 lg:pr-16">
-          <h1 className="text-[clamp(2.5rem,7vw,3.75rem)] leading-[1.05] font-extrabold tracking-[-0.035em]">
-            <span className="block">Stop klaim skill.</span> Buktikan dengan commit.
+        <div className="mx-auto w-full max-w-xl px-5 py-14 sm:px-8 sm:py-20 lg:mr-0 lg:self-center lg:py-24 lg:pr-12">
+          <h1 className="text-[clamp(2.25rem,11vw,3.75rem)] leading-[1.06] text-wrap lg:text-[clamp(2.25rem,5.2vw,3.75rem)]">
+            <span className="block text-muted">Stop klaim skill.</span> Buktikan dengan commit.
           </h1>
-          <p className="mt-6 max-w-[34rem] text-lg text-muted">
+          <p className="mt-6 max-w-[30rem] text-lg text-muted">
             Commate membaca commit GitHub kamu setahun terakhir, lalu menunjukkan tiga developer
             dengan skill yang paling melengkapi punyamu.
           </p>
-          <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-start">
+          <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap sm:items-start">
             <DemoButton />
             <a href={GITHUB_SIGN_IN} className={button.secondary}>
               <GithubMark />
               Sign in with GitHub
             </a>
           </div>
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-5 text-sm text-muted">
             Demo Mode memakai {DEMO_COUNT} profil fiktif dan tidak butuh akun.
           </p>
         </div>
-        <div className="bg-panel">
-          <div className="mx-auto w-full max-w-xl px-5 py-10 sm:px-8 lg:ml-0 lg:max-w-[36rem] lg:py-16 lg:pl-16">
+        <div className="glow border-y border-line bg-panel lg:rounded-l-[2.5rem] lg:border-l">
+          <div className="mx-auto w-full max-w-xl px-5 py-12 sm:px-8 lg:ml-0 lg:py-16 lg:pl-12">
             <SampleMatch viewer={sampleViewer} matches={sampleMatches} />
           </div>
         </div>
       </section>
 
-      <section className={`${container} py-16 sm:py-24`}>
-        <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <section className={`${container} py-20 sm:py-32`}>
+        <h2 className="text-4xl sm:text-5xl">
           Kenapa {mate} dapat {best.score}?
         </h2>
-        <p className="mt-3 max-w-2xl text-lg text-muted">
+        <p className="mt-5 max-w-2xl text-lg text-muted">
           Skornya bisa ditelusuri. Untuk {you} dan {mate}, hitungannya seperti ini.
         </p>
 
-        <div aria-hidden className="mt-10 flex h-14 gap-0.5 rounded-lg bg-panel">
+        <div
+          aria-hidden
+          className="mt-12 flex h-10 gap-0.5 overflow-hidden rounded-2xl border border-line bg-panel"
+        >
           {PARTS.map(({ key, tone }) => (
             <div
               key={key}
-              className={`${tone} first:rounded-l-lg`}
+              className={tone}
               style={{ width: `${best.breakdown[key] * WEIGHTS[key]}%` }}
             />
           ))}
         </div>
-        <dl className="mt-8 grid gap-8 md:grid-cols-3">
+        <dl className="mt-10 grid gap-10 md:grid-cols-3 lg:gap-16">
           {PARTS.map(({ key, name, detail, tone }) => (
             <div key={key}>
-              <dt className="flex items-center gap-2 text-lg font-bold">
-                <span aria-hidden className={`size-3 rounded-sm ${tone}`} />
+              <dt className="flex items-center gap-2.5 font-medium">
+                <span aria-hidden className={`size-2.5 rounded-sm ${tone}`} />
                 {name}
               </dt>
-              <dd className="mt-1 text-muted">
-                <span className="font-semibold text-ink tabular-nums">
-                  {best.breakdown[key]} × {WEIGHTS[key] * 100}% ={" "}
+              <dd className="mt-2 flex items-baseline gap-3">
+                <span className="font-serif text-5xl font-light tabular-nums">
                   {Math.round(best.breakdown[key] * WEIGHTS[key])}
                 </span>
-                <span className="mt-1 block">{detail}</span>
+                <span className="caps">
+                  = {best.breakdown[key]} × {WEIGHTS[key] * 100}%
+                </span>
               </dd>
+              <dd className="mt-3 text-muted">{detail}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-10 max-w-2xl text-muted">
+        <p className="mt-14 max-w-2xl text-muted">
           Kalau kamu menulis kebutuhan, misalnya “butuh yang bisa bikin tampilan pakai React”,
           kecocokan dengan kebutuhan itu menentukan setengah dari skor akhir.
         </p>
       </section>
 
       <section className="border-t border-line">
-        <div className={`${container} grid gap-12 py-16 sm:py-24 lg:grid-cols-[2fr_3fr]`}>
+        <div className={`${container} grid gap-14 py-20 sm:py-32 lg:grid-cols-[2fr_3fr] lg:gap-16`}>
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Coba dengan commit kamu sendiri
-            </h2>
-            <p className="mt-3 mb-6 text-lg text-muted">
+            <h2 className="text-4xl sm:text-5xl lg:text-4xl">Coba dengan commit kamu sendiri</h2>
+            <p className="mt-5 mb-8 text-lg text-muted">
               Commate hanya bisa membaca data publik, tanpa akses tulis.
             </p>
             <a href={GITHUB_SIGN_IN} className={button.primary}>
@@ -130,22 +134,22 @@ export default function LandingPage() {
               Sign in with GitHub
             </a>
           </div>
-          <div className="grid gap-10 sm:grid-cols-[3fr_2fr]">
+          <div className="grid gap-12 sm:grid-cols-[3fr_2fr]">
             <div>
-              <h3 className="font-bold">Yang dibaca</h3>
-              <ul className="mt-3 divide-y divide-line border-y border-line">
+              <h3 className="font-medium">Yang dibaca</h3>
+              <ul className="mt-4 divide-y divide-line border-y border-line">
                 {READ.map((item) => (
-                  <li key={item} className="py-3">
+                  <li key={item} className="py-3.5">
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
             <div>
-              <h3 className="font-bold">Yang tidak dibaca</h3>
-              <ul className="mt-3 divide-y divide-line border-y border-line text-muted">
+              <h3 className="font-medium">Yang tidak dibaca</h3>
+              <ul className="mt-4 divide-y divide-line border-y border-line text-muted">
                 {NOT_READ.map((item) => (
-                  <li key={item} className="py-3">
+                  <li key={item} className="py-3.5">
                     {item}
                   </li>
                 ))}
