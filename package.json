@@ -31,7 +31,8 @@
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
-    "lint-staged": "^16.2.6"
+    "lint-staged": "^16.2.6",
+    "wrangler": "^4.177.0"
   },
   "dependencies": {
     "husky": "^9.1.7"
