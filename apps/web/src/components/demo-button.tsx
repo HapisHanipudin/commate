@@ -23,7 +23,7 @@ export function DemoButton({ look = "primary" }: { look?: keyof typeof button })
         {pending ? "Menyiapkan demo..." : "Coba Demo Mode"}
       </button>
       {error && (
-        <p role="alert" className="max-w-xs text-sm font-semibold">
+        <p role="alert" className="max-w-xs text-sm font-medium">
           {error}
         </p>
       )}

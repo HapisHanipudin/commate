@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, Source_Serif_4 } from "next/font/google";
 import { Footer } from "@/components/footer";
 import "./globals.css";
 
 // Drawn by an Indonesian foundry for Jakarta's "City of Collaboration" identity.
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
+// Headlines. From the same family as Source Code, a typeface made for coding.
+const serif = Source_Serif_4({
+  subsets: ["latin"],
+  weight: "300",
+  variable: "--font-source-serif",
+});
 
 export const metadata: Metadata = {
   title: { default: "Commate: cari teman tim lewat commit", template: "%s | Commate" },
@@ -14,7 +20,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f8" },
     { media: "(prefers-color-scheme: dark)", color: "#121316" },
   ],
 };
@@ -25,7 +31,7 @@ const restoreTheme =
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={jakarta.variable} suppressHydrationWarning>
+    <html lang="id" className={`${jakarta.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: restoreTheme }} />
       </head>

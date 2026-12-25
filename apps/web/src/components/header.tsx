@@ -7,12 +7,12 @@ export function Header({ nav, action }: { nav?: React.ReactNode; action?: React.
     <header>
       <a
         href="#isi"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-5 focus:top-3 focus:bg-paper focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-5 focus:top-3 focus:rounded-full focus:bg-paper focus:px-4 focus:py-2.5"
       >
         Langsung ke isi
       </a>
-      <div className={`${container} flex flex-wrap items-center gap-x-6 py-3`}>
-        <Link href="/" className="py-2 text-xl font-extrabold tracking-tight">
+      <div className={`${container} flex flex-wrap items-center gap-x-8 py-3`}>
+        <Link href="/" className="py-2 text-xl font-semibold tracking-tight">
           Com<span className="text-mate">mate</span>
         </Link>
         {nav}

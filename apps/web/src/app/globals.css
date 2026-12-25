@@ -7,12 +7,14 @@
 :root {
   color-scheme: light dark;
 
-  --paper: light-dark(#ffffff, #121316);
-  --panel: light-dark(#f2f3f5, #1c1e22);
-  --line: light-dark(#d7dae0, #363a42);
+  --paper: light-dark(#f7f7f8, #121316);
+  --panel: light-dark(#ffffff, #1a1c20);
+  --line: light-dark(#e1e3e7, #2f323a);
+  /* Outlines controls, so it keeps 3:1 against paper and panel. */
+  --edge: light-dark(#868b95, #6f7480);
   --ink: light-dark(#17181c, #f1f2f4);
   --muted: light-dark(#535862, #a8aeb9);
-  --mate: light-dark(#d63b10, #fc6a3b);
+  --mate: light-dark(#c93c10, #fc6a3b);
 }
 
 /* The toggle only picks a color scheme, light-dark() does the rest. */
@@ -26,9 +28,11 @@
 
 @theme inline {
   --font-sans: var(--font-jakarta), sans-serif;
+  --font-serif: var(--font-source-serif), serif;
   --color-paper: var(--paper);
   --color-panel: var(--panel);
   --color-line: var(--line);
+  --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-mate: var(--mate);
@@ -41,9 +45,15 @@
   }
 
   h1,
-  h2,
-  h3 {
+  h2 {
+    font-family: var(--font-source-serif), serif;
+    font-weight: 300;
+    letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   :focus-visible {
@@ -67,6 +77,20 @@
     /* Browsers stop drawing their moving bar once the reset touches the border. */
     border: revert;
   }
+}
+
+/* The accent as light. It comes from the right, the other person's side in every chart. */
+@utility glow {
+  background-image: radial-gradient(60% 70% at 100% 100%, rgb(252 106 59 / 0.2), transparent);
+}
+
+/* Small print for names of figures. */
+@utility caps {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 /* Most responses arrive sooner than this, so a loading text would only flicker. */

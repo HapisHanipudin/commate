@@ -42,18 +42,18 @@ export function Session({ children }: { children: React.ReactNode }) {
     <>
       <Header nav={<Nav />} action={<LogoutButton />} />
       {me?.user.isDemo && (
-        <div className="bg-panel">
-          <p className={`${container} py-3 text-sm`}>
-            <strong>Demo Mode.</strong> Semua profil di sini fiktif, termasuk {me.user.name} yang
+        <div className="border-b border-line bg-panel">
+          <p className={`${container} py-3 text-sm text-muted`}>
+            <strong className="font-medium text-ink">Demo Mode.</strong> Semua profil di sini fiktif, termasuk {me.user.name} yang
             sedang kamu pakai.{" "}
-            <a href={GITHUB_SIGN_IN} className="inline-block py-1 font-semibold underline underline-offset-4">
+            <a href={GITHUB_SIGN_IN} className="-my-3 inline-block py-3 font-medium text-ink underline underline-offset-4">
               Sign in with GitHub
             </a>{" "}
             untuk memakai datamu sendiri.
           </p>
         </div>
       )}
-      <main id="isi" className={`${container} py-10 sm:py-14`}>
+      <main id="isi" className={`${container} py-12 sm:py-16`}>
         {me ? (
           <SessionContext value={{ me, setMe }}>{children}</SessionContext>
         ) : error ? (
@@ -85,7 +85,7 @@ function Nav() {
           key={href}
           href={href}
           aria-current={pathname === href ? "page" : undefined}
-          className="flex min-h-11 items-center border-b-2 border-transparent font-semibold text-muted transition-colors hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink"
+          className="flex min-h-11 items-center font-medium text-muted underline-offset-8 transition-colors hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline"
         >
           {label}
         </Link>
@@ -108,10 +108,7 @@ function LogoutButton() {
 
   return (
     <form action={leave}>
-      <button
-        disabled={pending}
-        className="min-h-11 rounded-lg px-3 font-semibold transition-colors hover:bg-panel active:bg-line disabled:opacity-60"
-      >
+      <button disabled={pending} className={button.quiet}>
         {failed ? "Gagal, coba keluar lagi" : "Keluar"}
       </button>
     </form>

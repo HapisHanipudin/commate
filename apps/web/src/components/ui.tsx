@@ -1,18 +1,33 @@
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2.5 rounded-lg px-5 text-center font-semibold transition-colors disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full text-center font-medium transition-colors disabled:opacity-60";
 
 /** Shared by links and buttons, because half of the actions are navigation. */
 export const button = {
-  primary: `${base} bg-ink text-paper hover:bg-ink/85 active:bg-ink/75`,
-  secondary: `${base} border border-ink/50 hover:border-ink hover:bg-panel active:bg-line`,
+  primary: `${base} bg-ink px-6 text-paper hover:bg-ink/85 active:bg-ink/75`,
+  secondary: `${base} border border-edge px-6 hover:border-ink hover:bg-ink/5 active:bg-ink/10`,
+  quiet: `${base} px-4 hover:bg-ink/5 active:bg-ink/10`,
 };
+
+export const card = "rounded-3xl border border-line bg-panel";
 
 export const container = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
+/** A page with one message: sign-in, errors, and wrong addresses. */
+export function Stage({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="glow grid flex-1 place-items-center px-5 py-16 sm:py-24">
+      <div className={`${card} w-full max-w-md p-6 sm:p-10`}>
+        <h1 className="text-4xl">{title}</h1>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function Problem({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <div role="alert" className="rounded-xl border-2 border-ink p-4">
-      {title && <p className="font-bold">{title}</p>}
+    <div role="alert" className="rounded-2xl border border-ink p-5">
+      {title && <p className="font-semibold">{title}</p>}
       {children}
     </div>
   );
@@ -21,7 +36,7 @@ export function Problem({ title, children }: { title?: string; children: React.R
 export function Loading({ children }: { children: React.ReactNode }) {
   return (
     <div role="status" className="appear-late grid justify-items-start gap-3">
-      <p className="text-lg font-semibold">{children}</p>
+      <p className="text-lg">{children}</p>
       <progress className="w-full max-w-sm" aria-hidden />
     </div>
   );
@@ -40,7 +55,7 @@ export function Avatar({ name, src }: { name: string; src: string | null }) {
   if (src) return <img src={src} alt="" width={48} height={48} className={shape} />;
   const initials = name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("");
   return (
-    <span aria-hidden className={`${shape} grid place-items-center border border-line font-bold`}>
+    <span aria-hidden className={`${shape} grid place-items-center border border-line font-medium`}>
       {initials.toUpperCase()}
     </span>
   );

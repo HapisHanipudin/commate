@@ -19,7 +19,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label="Ganti tema terang atau gelap"
       title="Ganti tema"
-      className="grid size-11 place-items-center rounded-lg transition-colors hover:bg-panel active:bg-line"
+      className="grid size-11 place-items-center rounded-full transition-colors hover:bg-ink/5 active:bg-ink/10"
     >
       <svg viewBox="0 0 20 20" className="size-5" fill="none" aria-hidden>
         <circle cx="10" cy="10" r="7.25" stroke="currentColor" strokeWidth="1.5" />
