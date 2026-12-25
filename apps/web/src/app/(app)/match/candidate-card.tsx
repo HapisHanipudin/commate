@@ -1,7 +1,7 @@
 import { ROLE_LABELS, type Candidate, type Profile } from "@commate/shared";
 import { MatchReasons } from "@/components/match-reasons";
 import { SkillMirror } from "@/components/skill-mirror";
-import { Avatar, GithubMark, button, card } from "@/components/ui";
+import { Avatar, Chevron, GithubMark, button, card } from "@/components/ui";
 import { evidenceFor, firstName } from "@/lib/text";
 
 export function CandidateCard({
@@ -55,9 +55,10 @@ export function CandidateCard({
           you={{ name: "Kamu", skills: viewer.skills }}
           mate={{ name: shortName, skills: profile.skills }}
         />
-        <details className="mt-auto -mb-3 pt-5 text-sm open:mb-0">
-          <summary className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+        <details className="group mt-auto -mb-3 pt-5 text-sm open:mb-0">
+          <summary className="inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-4">
             Lihat bukti skill {shortName}
+            <Chevron className="shrink-0 transition-transform group-open:rotate-180" />
           </summary>
           <ul className="mt-1 grid gap-2">
             {profile.skills.map((skill) => (
@@ -76,9 +77,7 @@ export function CandidateCard({
           Buka GitHub {shortName}
         </a>
       ) : (
-        <p className="text-sm text-muted">
-          Ini profil demo, jadi tidak ada akun GitHub yang bisa dibuka.
-        </p>
+        <p className="text-sm text-muted">Profil demo, tanpa akun GitHub.</p>
       )}
     </article>
   );
