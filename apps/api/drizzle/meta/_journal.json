@@ -29,6 +29,13 @@
       "when": 1798143045160,
       "tag": "0003_drop_apprentice_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798186515000,
+      "tag": "0004_drop_unused_columns",
+      "breakpoints": true
     }
   ]
 }

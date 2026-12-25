@@ -8,13 +8,11 @@ export const users = pgTable("users", {
   username: text("username").notNull(),
   name: text("name"),
   avatarUrl: text("avatar_url"),
-  bio: text("bio"),
   isDemo: boolean("is_demo").notNull().default(false),
   /** OAuth tokens, encrypted with `lib/crypto.ts`. */
   githubToken: text("github_token"),
   wakatimeToken: text("wakatime_token"),
   wakatimeConnected: boolean("wakatime_connected").notNull().default(false),
-  wakatimeConnectedAt: timestamp("wakatime_connected_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
@@ -35,7 +33,6 @@ export const skillVectors = pgTable("skill_vectors", {
   role: text("role").$type<Role>(),
   topSkills: text("top_skills").array().notNull().default([]),
   githubScore: real("github_score").notNull(),
-  wakatimeScore: real("wakatime_score"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

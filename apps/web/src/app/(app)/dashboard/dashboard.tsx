@@ -7,12 +7,9 @@ import { startTransition, useActionState, useEffect, useRef } from "react";
 import { useSession } from "@/components/session";
 import { Avatar, button, card } from "@/components/ui";
 import { WAKATIME_CONNECT, disconnectWakatime, refreshProfile } from "@/lib/api";
-import { evidenceFor } from "@/lib/text";
+import { dateTime, evidenceFor, number } from "@/lib/text";
 
 type SavedProfile = NonNullable<Me["profile"]>;
-
-const number = new Intl.NumberFormat("id");
-const dateTime = new Intl.DateTimeFormat("id", { dateStyle: "long", timeStyle: "short" });
 
 export function Dashboard() {
   const { me, setMe } = useSession();

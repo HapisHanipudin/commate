@@ -51,7 +51,7 @@ export const fetchGithubEvidence = async (token: string) => {
 };
 
 // The web shows avatars at 48 pixels, so 96 is sharp on every screen.
-const VIEWER = "databaseId login name bio avatarUrl(size: 96)";
+const VIEWER = "databaseId login name avatarUrl(size: 96)";
 
 /** Files that prove a framework is used. Each path adds about 0.4 s to a refresh. */
 export const MANIFESTS = [
@@ -92,7 +92,6 @@ type Viewer = {
   databaseId: number;
   login: string;
   name: string | null;
-  bio: string | null;
   avatarUrl: string;
 };
 
@@ -128,11 +127,10 @@ const queryViewer = async <T extends Viewer>(token: string, query: string) => {
   return data.viewer;
 };
 
-const toUser = ({ databaseId, login, name, bio, avatarUrl }: Viewer) => ({
+const toUser = ({ databaseId, login, name, avatarUrl }: Viewer) => ({
   githubId: String(databaseId),
   username: login,
   name,
-  bio,
   avatarUrl,
 });
 

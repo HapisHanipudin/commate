@@ -34,7 +34,7 @@ const PARTS = [
 ] as const;
 
 const READ = [
-  "Nama, username, foto, dan bio di profil publik GitHub",
+  "Nama, username, dan foto di profil publik GitHub",
   "Jumlah commit kamu di tiap repo publik selama 12 bulan terakhir",
   "Bahasa, topik, deskripsi, dan daftar dependensi repo itu",
   "Hari aktif selama 90 hari terakhir",

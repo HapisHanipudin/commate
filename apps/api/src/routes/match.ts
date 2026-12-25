@@ -34,7 +34,7 @@ router.openapi(
     middleware: [requireUser, limitUser] as const,
     request: { body: { content: { "application/json": { schema: matchRequestSchema } } } },
     responses: {
-      200: json("Ranked candidates with a score breakdown and reasons", matchResponseSchema),
+      200: json("Ranked candidates, their score, and the evidence for it", matchResponseSchema),
       400: json("Invalid filters", errorSchema),
       401: json("Not signed in", errorSchema),
       409: json("The user has no profile yet", errorSchema),
@@ -66,7 +66,6 @@ router.openapi(
         username: users.username,
         name: users.name,
         avatarUrl: users.avatarUrl,
-        bio: users.bio,
         isDemo: users.isDemo,
         profile: skillVectors.profile,
         similarity: similarity.as("similarity"),

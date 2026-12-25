@@ -10,7 +10,6 @@ import type { Evidence, RepoEvidence } from "./profile";
 export type DemoDeveloper = {
   username: string;
   name: string;
-  bio: string;
   evidence: Evidence;
 };
 
@@ -29,7 +28,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: DEMO_VIEWER,
     name: "Raka Pratama",
-    bio: "Betah di backend, bingung kalau disuruh bikin tampilan. Lagi cari partner buat hackathon.",
     evidence: {
       activeDays: 41,
       hours: { Go: 38, SQL: 7, TypeScript: 5, Python: 3 },
@@ -45,7 +43,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "nadia_putri",
     name: "Nadia Putri",
-    bio: "Frontend developer yang rewel soal spacing dan aksesibilitas.",
     evidence: {
       activeDays: 52,
       hours: { TypeScript: 46, CSS: 9, MDX: 3 },
@@ -60,7 +57,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "bima_saputra",
     name: "Bima Saputra",
-    bio: "Bikin aplikasi mobile dari kos-kosan. Flutter dulu, tidur belakangan.",
     evidence: {
       activeDays: 47,
       hours: { Dart: 51, Kotlin: 6 },
@@ -75,7 +71,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "salsa_maharani",
     name: "Salsa Maharani",
-    bio: "Machine learning untuk masalah lokal: bahasa daerah, pertanian, banjir.",
     evidence: {
       activeDays: 39,
       hours: { Python: 44, "Jupyter Notebook": 12 },
@@ -90,7 +85,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "dimas_nugroho",
     name: "Dimas Nugroho",
-    bio: "Senang kalau deploy jadi membosankan.",
     evidence: {
       activeDays: 44,
       hours: null,
@@ -105,7 +99,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "kirana_lestari",
     name: "Kirana Lestari",
-    bio: "Fullstack Laravel dan Vue. Sering bantu digitalisasi koperasi dan sekolah.",
     evidence: {
       activeDays: 36,
       hours: { PHP: 33, "Vue.js": 14, JavaScript: 6 },
@@ -119,7 +112,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "yoga_firmansyah",
     name: "Yoga Firmansyah",
-    bio: "TypeScript dari ujung ke ujung. Suka produk yang cepat rilis.",
     evidence: {
       activeDays: 55,
       hours: { TypeScript: 58, SQL: 4 },
@@ -134,7 +126,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "intan_permata",
     name: "Intan Permata",
-    bio: "Web kreatif, animasi, dan visualisasi data yang bisa dimainkan.",
     evidence: {
       activeDays: 33,
       hours: { Svelte: 21, TypeScript: 15, GLSL: 6 },
@@ -148,7 +139,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "farhan_akbar",
     name: "Farhan Akbar",
-    bio: "Android native. Peduli ukuran APK dan baterai pengguna.",
     evidence: {
       activeDays: 30,
       hours: null,
@@ -162,7 +152,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "tiara_anggraini",
     name: "Tiara Anggraini",
-    bio: "Backend Python. Suka API yang dokumentasinya enak dibaca.",
     evidence: {
       activeDays: 43,
       hours: { Python: 48, SQL: 8 },
@@ -176,7 +165,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "galih_wicaksono",
     name: "Galih Wicaksono",
-    bio: "Java dan Spring di siang hari, sistem terdistribusi di malam hari.",
     evidence: {
       activeDays: 28,
       hours: { Java: 36, SQL: 5 },
@@ -190,7 +178,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "maya_kusuma",
     name: "Maya Kusuma",
-    bio: "Data analyst. Angka dulu, opini kemudian.",
     evidence: {
       activeDays: 26,
       hours: { Python: 22, R: 18 },
@@ -204,7 +191,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "reza_hidayat",
     name: "Reza Hidayat",
-    bio: "Firmware, Rust, dan solder yang selalu panas.",
     evidence: {
       activeDays: 35,
       hours: { Rust: 29, "C++": 17 },
@@ -218,7 +204,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "putri_wulandari",
     name: "Putri Wulandari",
-    bio: "React Native dan Expo. Satu basis kode, dua toko aplikasi.",
     evidence: {
       activeDays: 49,
       hours: { TypeScript: 41, JavaScript: 5 },
@@ -232,7 +217,6 @@ export const DEMO_DEVELOPERS: DemoDeveloper[] = [
   {
     username: "arif_setiawan",
     name: "Arif Setiawan",
-    bio: "Baru setahun ngoding, siap belajar bareng.",
     evidence: {
       activeDays: 12,
       hours: null,

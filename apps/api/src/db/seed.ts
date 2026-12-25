@@ -5,12 +5,11 @@ import embeddings from "./demo-embeddings.json";
 
 /** Adds the demo developers, or updates them when they exist. Real users are untouched. */
 export const seedDemo = async (db: Db) => {
-  for (const { username, name, bio, evidence } of DEMO_DEVELOPERS) {
+  for (const { username, name, evidence } of DEMO_DEVELOPERS) {
     const id = `demo:${username}`;
     const values = {
       username,
       name,
-      bio,
       isDemo: true,
       wakatimeConnected: evidence.hours !== null,
       updatedAt: new Date(),

@@ -1,4 +1,5 @@
 import { inferRole, skillFromLanguage } from "./catalog";
+import { saturate, sum } from "./math";
 import { ROLE_LABELS } from "./roles";
 import type { Profile } from "./schemas";
 
@@ -46,10 +47,10 @@ export const buildProfile = ({ repos, activeDays, hours }: Evidence): Profile =>
   const skills = [...found]
     .map(([name, evidence]) => {
       const commits = sum(evidence.repos.map(([, count]) => count));
-      const github = saturate(commits, 60);
+      const github = 100 * saturate(commits, 60);
       // WakaTime can raise a score but never lower it: private or offline work
       // is missing from both sources, and connecting must not be a penalty.
-      const score = Math.max(github, 0.7 * github + 0.3 * saturate(evidence.hours, 20));
+      const score = Math.max(github, 0.7 * github + 30 * saturate(evidence.hours, 20));
       return {
         name,
         score: Math.round(score),
@@ -113,9 +114,3 @@ const commitsPerSkill = ({ commits, languages, tech }: RepoEvidence) => {
   }
   return result;
 };
-
-/** Rises fast, then flattens towards 100, so one huge repository cannot dominate. */
-const saturate = (value: number, scale: number) =>
-  100 * (1 - Math.exp(-value / scale));
-
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);

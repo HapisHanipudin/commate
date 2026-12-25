@@ -1,6 +1,13 @@
 "use client";
 
-import { ROLE_LABELS, type MatchResponse, type Profile, type Role } from "@commate/shared";
+import {
+  MAX_FILTER_SKILLS,
+  MAX_PROMPT,
+  ROLE_LABELS,
+  type MatchResponse,
+  type Profile,
+  type Role,
+} from "@commate/shared";
 import Form from "next/form";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -10,8 +17,6 @@ import { Chevron, Loading, Problem, button, card } from "@/components/ui";
 import { findMatches } from "@/lib/api";
 import { CandidateCard } from "./candidate-card";
 
-const MAX_PROMPT = 300;
-const MAX_SKILLS = 5;
 const STACK = "tech-stack";
 const RESULTS = "hasil";
 
@@ -200,7 +205,7 @@ function Filters({
             popover="auto"
             className="dropdown w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-edge bg-panel pt-4 text-ink open:flex"
           >
-            <p className="px-4 text-sm text-muted">Pilih paling banyak {MAX_SKILLS}.</p>
+            <p className="px-4 text-sm text-muted">Pilih paling banyak {MAX_FILTER_SKILLS}.</p>
             {/* Relative, so the hidden checkboxes scroll along with their labels. */}
             <div className="relative mt-2 flex flex-wrap gap-2 overflow-y-auto overscroll-contain px-4 pt-1 pb-4 [scrollbar-width:thin]">
               {options.map((skill) => {
@@ -215,7 +220,7 @@ function Filters({
                       name="skill"
                       value={skill}
                       checked={checked}
-                      disabled={!checked && picked.length === MAX_SKILLS}
+                      disabled={!checked && picked.length === MAX_FILTER_SKILLS}
                       onChange={() =>
                         setDraft({
                           ...draft,
@@ -312,6 +317,6 @@ const readNeed = (query: string) => {
   return {
     prompt: params.get("prompt")?.trim().slice(0, MAX_PROMPT) || undefined,
     role: Object.hasOwn(ROLE_LABELS, role) ? (role as Role) : undefined,
-    skills: params.getAll("skill").slice(0, MAX_SKILLS),
+    skills: params.getAll("skill").slice(0, MAX_FILTER_SKILLS),
   };
 };

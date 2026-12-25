@@ -45,7 +45,6 @@ const viewer = (overrides: Partial<ContributionViewer> = {}): ContributionViewer
   databaseId: 42,
   login: "octodev",
   name: "Octo Dev",
-  bio: null,
   avatarUrl: "https://avatars.test/42",
   contributionsCollection: {
     contributionCalendar: {
@@ -579,8 +578,9 @@ test("migrating a database with old rows keeps the users", async () => {
     INSERT INTO skill_vectors (id, user_id, embedding, github_score)
     VALUES ('1-vector', '1', array_fill(0.1, ARRAY[768])::vector, 5);
   `);
-  await run("0002_profiles");
-  await run("0003_drop_apprentice_mode");
+  for (const file of ["0002_profiles", "0003_drop_apprentice_mode", "0004_drop_unused_columns"]) {
+    await run(file);
+  }
   const { rows } = await old.query("SELECT username, is_demo FROM users");
   expect(rows).toEqual([{ username: "lama", is_demo: false }]);
   await old.close();

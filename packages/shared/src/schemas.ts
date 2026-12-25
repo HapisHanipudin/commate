@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_FILTER_SKILLS, MAX_PROMPT } from "./match";
 import { ROLE_LABELS, type Role } from "./roles";
 
 export const roleSchema = z.enum(
@@ -37,7 +38,6 @@ export const userSchema = z.object({
   username: z.string(),
   name: z.string().nullable(),
   avatarUrl: z.string().nullable(),
-  bio: z.string().nullable(),
   isDemo: z.boolean(),
 });
 
@@ -52,18 +52,14 @@ export const meSchema = z.object({
 });
 
 export const matchRequestSchema = z.object({
-  prompt: z.string().trim().max(300).optional(),
+  prompt: z.string().trim().max(MAX_PROMPT).optional(),
   role: roleSchema.optional(),
-  skills: z.array(z.string().max(40)).max(5).optional(),
+  skills: z.array(z.string().max(40)).max(MAX_FILTER_SKILLS).optional(),
 });
 
-export const candidateSchema = z.object({
-  username: z.string(),
-  name: z.string().nullable(),
-  avatarUrl: z.string().nullable(),
+export const candidateSchema = userSchema.extend({
   /** Null for demo profiles, which have no GitHub account. */
   githubUrl: z.string().nullable(),
-  isDemo: z.boolean(),
   profile: profileSchema,
   /** 0-100. */
   score: z.number(),
@@ -74,11 +70,14 @@ export const candidateSchema = z.object({
     overlap: z.number(),
     activity: z.number(),
   }),
-  /** Skills both have, skills the viewer lacks, and requested skills nobody proved. */
+  /** Up to three skills that both have, and that only the candidate has. */
   sharedSkills: z.array(z.string()),
   newSkills: z.array(z.string()),
+  /** Skills the viewer asked for, with and without evidence. */
+  foundSkills: z.array(z.string()),
   missingSkills: z.array(z.string()),
-  reasons: z.array(z.string()),
+  /** The candidate has a role the viewer asked for. */
+  matchesRole: z.boolean(),
 });
 
 export const matchResponseSchema = z.object({

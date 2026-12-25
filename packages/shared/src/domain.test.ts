@@ -90,12 +90,11 @@ describe("parseNeed", () => {
 });
 
 describe("rankCandidates", () => {
-  test("returns three explained results that complement the viewer", () => {
+  test("returns three results that complement the viewer", () => {
     const results = rankCandidates(viewer.profile, others);
     expect(results).toHaveLength(3);
     for (const result of results) {
       expect(result.newSkills.length).toBeGreaterThan(0);
-      expect(result.reasons.length).toBeGreaterThan(1);
       expect(result.breakdown.need).toBeNull();
     }
     const scores = results.map((result) => result.score);
@@ -110,25 +109,19 @@ describe("rankCandidates", () => {
     expect(top("devops yang paham Kubernetes dan Terraform")).toBe("dimas_nugroho");
   });
 
-  test("names requested skills that have no evidence", () => {
-    const [result] = rankCandidates(viewer.profile, others, {
+  test("tells which requested skills and roles have evidence", () => {
+    const [mobile] = rankCandidates(viewer.profile, others, {
       skills: ["Flutter", "Ruby"],
       roles: [],
     });
-    expect(result!.missingSkills).toEqual(["Ruby"]);
-    expect(result!.reasons[0]).toBe("Punya Flutter yang kamu cari");
-  });
-
-  // The match cards tell the reasons about the request apart by this order.
-  test("gives the reasons about the request before the others", () => {
-    const [result] = rankCandidates(viewer.profile, others, parseNeed("fullstack yang bisa React"));
-    expect(result!.reasons.map((reason) => reason.split(" ")[0])).toEqual([
-      "Punya",
-      "Perannya",
-      "Melengkapi",
-      "Sama-sama",
-      "Aktif",
-    ]);
+    expect(mobile).toMatchObject({
+      foundSkills: ["Flutter"],
+      missingSkills: ["Ruby"],
+      matchesRole: false,
+    });
+    // Fullstack developers count as frontend too.
+    const [web] = rankCandidates(viewer.profile, others, parseNeed("frontend yang bisa React"));
+    expect(web).toMatchObject({ foundSkills: ["React"], missingSkills: [], matchesRole: true });
   });
 
   // The landing page shows this sum for the best match.

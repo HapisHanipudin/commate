@@ -93,7 +93,6 @@ const toMe = (
     username: user.username,
     name: user.name,
     avatarUrl: user.avatarUrl,
-    bio: user.bio,
     isDemo: user.isDemo,
   },
   wakatime: {

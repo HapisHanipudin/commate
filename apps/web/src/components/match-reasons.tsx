@@ -1,6 +1,5 @@
-import type { Candidate } from "@commate/shared";
-
-const list = new Intl.ListFormat("id");
+import { ROLE_LABELS, type Candidate } from "@commate/shared";
+import { list } from "@/lib/text";
 
 /** Each part of the score beside the evidence that earned it. The line under a part is its bar. */
 export function MatchReasons({ candidate }: { candidate: Candidate }) {
@@ -10,13 +9,13 @@ export function MatchReasons({ candidate }: { candidate: Candidate }) {
     {
       label: "Melengkapi",
       value: breakdown.complement,
-      reason: <TopThree skills={newSkills} none="Belum ada skill baru" />,
+      reason: <Names of={newSkills} none="Belum ada skill baru" />,
     },
     {
       label: "Sama-sama bisa",
       value: breakdown.overlap,
       // Skills with thin evidence still count a little, so this can stand beside a low score.
-      reason: <TopThree skills={sharedSkills} none="Belum ada yang buktinya cukup" />,
+      reason: <Names of={sharedSkills} none="Belum ada yang buktinya cukup" />,
     },
     {
       label: "Aktif",
@@ -45,24 +44,22 @@ export function MatchReasons({ candidate }: { candidate: Candidate }) {
   );
 }
 
-const TopThree = ({ skills, none }: { skills: string[]; none: string }) =>
-  skills.length > 0 ? list.format(skills.slice(0, 3)) : <span className="text-muted">{none}</span>;
+const Names = ({ of, none }: { of: string[]; none: string }) =>
+  of.length > 0 ? list.format(of) : <span className="text-muted">{none}</span>;
 
 /** What the candidate has, and lacks, of the things the viewer asked for. */
-function Answers({ reasons, newSkills, sharedSkills, missingSkills }: Candidate) {
-  // Reasons about the request come first. The rest repeat what the other parts already show.
-  const others = 1 + Number(newSkills.length > 0) + Number(sharedSkills.length > 0);
-  const found = reasons.slice(0, -others);
-  if (found.length + missingSkills.length === 0) {
+function Answers({ foundSkills, missingSkills, matchesRole, profile }: Candidate) {
+  if (!matchesRole && foundSkills.length + missingSkills.length === 0) {
     return <span className="text-muted">Dihitung dari isi kalimatmu</span>;
   }
   return (
     <>
-      {found.map((reason) => (
-        <span key={reason} className="block">
-          {reason}
-        </span>
-      ))}
+      {foundSkills.length > 0 && (
+        <span className="block">Punya {list.format(foundSkills)} yang kamu cari</span>
+      )}
+      {matchesRole && profile.role && (
+        <span className="block">Perannya {ROLE_LABELS[profile.role]}, sesuai kebutuhanmu</span>
+      )}
       {missingSkills.length > 0 && (
         <span className="block text-muted">Belum ada bukti untuk {list.format(missingSkills)}</span>
       )}

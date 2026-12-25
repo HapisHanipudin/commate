@@ -164,7 +164,6 @@ router.openapi(
         .set({
           wakatimeToken: await encrypt(token, c.env.JWT_SECRET),
           wakatimeConnected: true,
-          wakatimeConnectedAt: new Date(),
         })
         .where(eq(users.id, user.id));
       return toWeb(c, "/dashboard?wakatime=connected");
@@ -201,7 +200,7 @@ router.openapi(
     }
     await db
       .update(users)
-      .set({ wakatimeToken: null, wakatimeConnected: false, wakatimeConnectedAt: null })
+      .set({ wakatimeToken: null, wakatimeConnected: false })
       .where(eq(users.id, user.id));
     return c.body(null, 204);
   },

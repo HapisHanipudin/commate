@@ -24,7 +24,6 @@ export const saveProfile = async (
       .filter((skill) => skill.score >= KNOWN_SCORE)
       .map((skill) => skill.name),
     githubScore: profile.githubScore,
-    wakatimeScore: profile.wakatimeScore,
     updatedAt: new Date(),
   };
   await db
