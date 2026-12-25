@@ -26,6 +26,31 @@
   color-scheme: dark;
 }
 
+/*
+ * Windows high contrast paints over every background except its own colors.
+ * Bars, chosen options and main buttons need theirs, so they borrow those.
+ */
+@media (forced-colors: active) {
+  :root {
+    --paper: Canvas;
+    --line: GrayText;
+    --edge: CanvasText;
+    --ink: CanvasText;
+    --muted: CanvasText;
+    --mate: CanvasText;
+  }
+
+  /* A mix of its colors does not count as its own. */
+  [class*="bg-ink"],
+  [class*="color-mix"] {
+    forced-color-adjust: none;
+  }
+
+  ::placeholder {
+    color: GrayText;
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-jakarta), sans-serif;
   --font-serif: var(--font-source-serif), serif;
