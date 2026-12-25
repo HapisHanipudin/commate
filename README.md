@@ -1,128 +1,146 @@
-# ⚡ Commate
+# Commate
 
-### Find your real teammate. Verified by GitHub.
+**Stop klaim skill. Buktikan dengan commit.**
 
-> **"Stop klaim skill. Buktikan dengan commit."**
+Commate membantu developer mencari teman tim. Skill kamu dibaca dari repo publik dan commit di GitHub, bukan dari daftar yang kamu isi sendiri. Hasilnya tiga developer yang paling melengkapi kamu, lengkap dengan alasan di balik skornya.
 
-[![TechSprint Innovation Cup 2026](https://img.shields.io/badge/TechSprint_Innovation_Cup-2026-7C3AED?style=for-the-badge)](https://codelab.id)
-[![Team NPD](https://img.shields.io/badge/Team-NPD-4C1D95?style=for-the-badge)](https://github.com)
-[![Live Demo](https://img.shields.io/badge/Live_Demo-commate.workers.dev-5B21B6?style=for-the-badge)](https://commate.workers.dev)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/landing-dark.png">
+  <img src="docs/landing-light.png" alt="Halaman depan Commate dengan contoh Top 3 teman tim dan perbandingan skill dua developer" width="1280">
+</picture>
 
----
+## Isi v1
 
-Commate adalah platform matchmaking tim developer yang memverifikasi keahlian secara otomatis lewat histori GitHub dan WakaTime — bukan dari klaim manual. Cukup login, biarkan AI yang profiling, dan temukan rekan tim yang benar-benar bisa bekerja.
+- Demo Mode tanpa akun, dengan 15 profil developer fiktif
+- Login GitHub yang hanya bisa membaca data publik
+- Profil skill dari commit 12 bulan terakhir: bahasa, framework, repo yang menjadi buktinya, dan hari aktif
+- WakaTime opsional, yang bisa menaikkan skor skill tetapi tidak pernah menurunkannya
+- Top 3 teman tim dengan skor, alasan, dan perbandingan skill, dari kebutuhan yang kamu tulis sendiri atau filter peran dan tech stack
+- Tema terang dan gelap, dari layar 320 px sampai desktop
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/match-dark.png">
+  <img src="docs/match-light.png" alt="Halaman pencarian Commate: kebutuhan ditulis dalam kalimat biasa, hasilnya kandidat dengan skor 90 beserta alasan dan perbandingan skill" width="1280">
+</picture>
+
+## Cara skor dihitung
+
+Skor tiap skill, dari 0 sampai 100, datang dari jumlah commit kamu di repo yang memakai skill itu. Skornya cepat naik di awal lalu melandai, supaya satu repo besar tidak menutupi yang lain.
+
+Skor kecocokan menggabungkan tiga hal:
+
+| Bagian         | Bobot | Yang dihitung                                                             |
+| -------------- | ----- | ------------------------------------------------------------------------- |
+| Melengkapi     | 60%   | Skill kandidat yang belum kamu punya, atau yang buktinya jauh lebih kuat  |
+| Sama-sama bisa | 20%   | Skill yang dipakai kalian berdua                                          |
+| Aktif          | 20%   | Hari dengan kontribusi dalam 90 hari terakhir, ditambah jam dari WakaTime |
+
+Kalau kamu menulis kebutuhan atau memakai filter, kecocokan dengan kebutuhan itu menentukan setengah dari skor akhir. Commate mencocokkan skill dan peran yang disebut, lalu membandingkan makna kalimatnya dengan profil kandidat lewat embedding. Kalau Workers AI sedang bermasalah, pencocokan skill dan peran tetap jalan.
+
+Rumus lengkapnya ada di [`profile.ts`](packages/shared/src/profile.ts) dan [`match.ts`](packages/shared/src/match.ts).
+
+Skor ini hanya sekuat bukti yang ada di GitHub publik. Repo privat tidak terbaca, jadi skor rendah belum tentu berarti tidak bisa.
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+  web["apps/web<br/>Next.js, OpenNext"] -->|halaman statis| browser([Browser])
+  browser -->|fetch + cookie sesi| api["apps/api<br/>Hono"]
+  api --> github["GitHub<br/>OAuth, GraphQL"]
+  api --> wakatime["WakaTime<br/>OAuth, statistik bahasa"]
+  api --> ai["Workers AI<br/>embedding bge-m3"]
+  api --> hyperdrive[Hyperdrive]
+  hyperdrive --> neon[("Neon Postgres<br/>pgvector")]
 ```
-Login GitHub  →  AI Skill Profiling  →  Semantic Match
-  OAuth 2.0      GitHub 70% + WakaTime 30%   Top 3 Kandidat + Score %
-```
 
----
+| Bagian    | Teknologi                                                                                 |
+| --------- | ----------------------------------------------------------------------------------------- |
+| Web       | Next.js 16 dan Tailwind CSS 4, dijalankan di Cloudflare Workers dengan OpenNext           |
+| API       | Hono di Cloudflare Workers, dengan dokumentasi OpenAPI di `/reference`                    |
+| Database  | Neon Postgres dan pgvector lewat Hyperdrive, dengan skema dan migrasi Drizzle             |
+| Embedding | Workers AI dengan `bge-m3`, model multibahasa yang mengerti kebutuhan berbahasa Indonesia |
+| Repo      | Bun workspaces dan TypeScript                                                             |
 
-## Tech Stack
+Beberapa keputusan di baliknya:
 
-| Layer    | Teknologi                       |
-| -------- | ------------------------------- |
-| Frontend | Next.js, Tailwind CSS           |
-| Backend  | Hono on Cloudflare Workers      |
-| ORM      | Drizzle ORM                     |
-| AI       | Cloudflare Workers AI           |
-| Database | Neon DB (PostgreSQL + pgvector) |
-| Auth     | GitHub OAuth 2.0 + WakaTime API |
-| Deploy   | Cloudflare Workers & Pages      |
+- API, web, dan data demo memakai kode skor yang sama dari `packages/shared`. Contoh di halaman depan adalah hasil hitungan sungguhan.
+- Semua halaman web statis dan mengambil data langsung dari API, jadi Worker web tidak menyimpan secret apa pun.
+- Sesi disimpan di cookie `httpOnly`, `state` OAuth terikat ke browser yang memulainya, dan token OAuth dienkripsi sebelum masuk database.
+- Tes API menjalankan migrasi yang sama dengan produksi di Postgres sementara (PGlite). Hanya GitHub, WakaTime, dan Workers AI yang ditiru.
 
----
+## Menjalankan di lokal
 
-## Local Development
-
-### Prerequisites
-
-- [Bun](https://bun.sh) >= 1.0
-- [Wrangler](https://developers.cloudflare.com/workers/wrangler/) >= 4.0
-- Akun [Cloudflare](https://cloudflare.com) & [Neon DB](https://neon.tech)
-
-### Setup
+Kamu butuh [Bun](https://bun.sh) 1.4+ dan Node.js 22+. Postgres tidak perlu dipasang, karena `db:local` menjalankannya di dalam proses Bun.
 
 ```bash
 git clone https://github.com/HapisHanipudin/commate.git
 cd commate
 bun install
+cp apps/api/.dev.vars.example apps/api/.dev.vars
+bunx wrangler login
 ```
 
-Buat file `.dev.vars` di `apps/api/` dan `apps/web/` berdasarkan `.dev.vars.example` di masing-masing folder.
+Login Wrangler cukup sekali. Workers AI selalu jalan di Cloudflare, juga saat development. Kalau akun Cloudflare kamu lebih dari satu, tulis `CLOUDFLARE_ACCOUNT_ID=<ID akun>` di `apps/api/.env`, karena `bun run dev` tidak bisa menanyakannya.
 
-```bash
-wrangler login
-bun run dev
-```
-
-- API → `http://localhost:8787`
-- Web → `http://localhost:3000`
-
-## Deployment Config (Pages + Worker)
-
-Konfigurasi ini direkomendasikan untuk setup terpisah agar tRPC dari frontend ke API aman di production dan preview PR.
-
-### 1) Frontend (`apps/web`) — Cloudflare Pages
-
-- Root directory: `/` (repo root)
-- Build command: `bun install --frozen-lockfile && cd apps/web && npx @cloudflare/next-on-pages@1`
-- Build output directory: `apps/web/.vercel/output/static`
-- Build comments: `Enabled` (agar PR dapat preview URL)
-- Environment variable:
-  - `NEXT_PUBLIC_API_URL=https://<worker-name>.<subdomain>.workers.dev`
-
-Untuk preview branch/PR, gunakan `NEXT_PUBLIC_API_URL` yang menunjuk ke endpoint API yang bisa diakses publik.
-
-### 2) API (`apps/api`) — Cloudflare Worker
-
-- Root directory: `/` (repo root)
-- Build command: `bun install --frozen-lockfile && cd apps/api && bun run build`
-- Deploy command: `npx wrangler deploy --config apps/api/wrangler.jsonc`
-- Version command: `npx wrangler versions upload --config apps/api/wrangler.jsonc`
-- Variables/Secrets wajib:
-  - `GITHUB_CLIENT_ID`
-  - `GITHUB_CLIENT_SECRET`
-  - `WAKATIME_CLIENT_ID`
-  - `WAKATIME_CLIENT_SECRET`
-  - `NEON_DATABASE_URL`
-  - `JWT_SECRET`
-  - `CORS_ORIGINS`
-
-Contoh `CORS_ORIGINS`:
-
-`http://localhost:3000,https://commate-web.pages.dev,https://*.commate-web.pages.dev`
-
-`CORS_ORIGINS` mendukung wildcard `*.` untuk domain preview Pages.
-
-### Database & Drizzle
-
-Boilerplate Drizzle untuk API sudah aktif di `apps/api`.
+Nyalakan database di terminal pertama:
 
 ```bash
 cd apps/api
-bun run db:generate   # generate migration dari schema
-bun run db:migrate    # jalankan migration SQL ke database
-bun run db:push       # sync schema langsung (dev cepat)
-bun run db:studio     # buka drizzle studio
+bun run db:local
 ```
 
-Pastikan `NEON_DATABASE_URL` sudah diisi di `.dev.vars` atau `.env` sebelum menjalankan command di atas.
+Isi database lalu jalankan aplikasinya di terminal kedua:
 
----
+```bash
+cd apps/api
+bun run db:migrate
+bun run db:seed
+cd ../..
+bun run dev
+```
 
-## Tim
+Buka http://localhost:3000 dan pilih Coba Demo Mode. API ada di http://localhost:8787.
 
-| Nama   | Role      |
-| ------ | --------- |
-| Apiz   | Developer |
-| Dasril | Developer |
-| Ahyan  | Developer |
+Tanpa akun Cloudflare, ganti `bun run dev` dengan `bun run dev:api --local` dan `bun run dev:web` di dua terminal. Pencarian tetap jalan, hanya tanpa perbandingan makna kalimat.
 
-**Team NPD** · TechSprint Innovation Cup 2026
+### Env var
 
----
+Semua isian lokal ada di `apps/api/.dev.vars`. Nilai dari `.dev.vars.example` sudah cukup untuk Demo Mode.
 
-<p align="center">
-  <sub>Dibuat dengan ☕ dan masih sedikit commit oleh Team NPD · Commate 2026</sub>
-</p>
+| Nama                                              | Kapan diperlukan          | Isi                                                                                                  |
+| ------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                      | Selalu                    | String acak minimal 32 karakter, untuk menandatangani sesi dan mengenkripsi token OAuth              |
+| `WEB_URL`                                         | Selalu                    | Alamat web, tujuan redirect setelah login                                                            |
+| `NEON_DATABASE_URL`                               | Migrasi, seed, dan studio | URL Postgres. Worker tidak membacanya, karena koneksinya lewat Hyperdrive                            |
+| `GITHUB_CLIENT_ID` dan `GITHUB_CLIENT_SECRET`     | Login GitHub              | GitHub OAuth App dengan callback `http://localhost:8787/api/auth/github/callback`                    |
+| `WAKATIME_CLIENT_ID` dan `WAKATIME_CLIENT_SECRET` | Hubungkan WakaTime        | WakaTime OAuth App dengan redirect URI `http://localhost:8787/api/auth/wakatime/callback`            |
+| `CORS_ORIGINS`                                    | Opsional                  | Alamat web lain yang boleh memakai API, dipisah koma                                                 |
+| `NEXT_PUBLIC_API_URL`                             | Opsional, saat build web  | Alamat API. Tanpa ini, development memakai `http://localhost:8787` dan produksi memakai API produksi |
+
+### Pengecekan
+
+```bash
+bun run typecheck
+bun run lint
+bun run test
+bun run build
+```
+
+Setelah mengubah `schema.ts`, buat migrasinya dengan `bun run db:generate` di `apps/api`. Setelah mengubah data demo, perbarui embedding-nya dengan `bun run db:embed`.
+
+## Deploy
+
+Kedua aplikasi berjalan sebagai Cloudflare Worker.
+
+- API ikut ter-deploy setiap kali `master` berubah, lewat Workers Builds. Migrasi database dijalankan GitHub Actions dari `db-migrate.yml`.
+- Web di-deploy dengan `bun run deploy:web`.
+- Secret diisi dengan `bunx wrangler secret put <NAMA>` di `apps/api`, bukan di `wrangler.jsonc`. Callback OAuth produksi memakai jalur yang sama di domain API.
+- Cache query Hyperdrive harus mati, karena profil dibaca tepat setelah ditulis: `bunx wrangler hyperdrive update <ID> --caching-disabled`.
+- Profil demo di database produksi diisi sekali dengan `NEON_DATABASE_URL=<URL> bun run db:seed` di `apps/api`.
+
+## Kredit dan hak cipta
+
+Commate pertama kali dibuat Team NPD (Apiz, Dasril, dan Ahyan) untuk TechSprint Innovation Cup 2026.
+
+© 2026, semua hak dilindungi (all rights reserved). Repo ini dibuka sebagai portofolio pribadi dan tidak memberi izin untuk memakai, mengubah, atau menyebarkan kodenya.
