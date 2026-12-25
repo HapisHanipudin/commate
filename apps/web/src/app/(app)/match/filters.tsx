@@ -153,7 +153,7 @@ function StackPicker({
             return (
               <label
                 key={skill}
-                className="flex min-h-11 items-center rounded-full border border-edge bg-paper px-4 text-sm font-medium transition-colors hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-50"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-edge bg-paper px-4 text-sm font-medium transition-colors hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-50"
               >
                 <input
                   type="checkbox"

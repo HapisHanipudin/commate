@@ -94,7 +94,7 @@ function Nav() {
           key={href}
           href={href}
           aria-current={pathname === href ? "page" : undefined}
-          className="flex min-h-11 items-center font-medium text-muted underline-offset-8 transition-colors hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline"
+          className="flex min-h-11 min-w-11 items-center font-medium text-muted underline-offset-8 transition-colors hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline"
         >
           {label}
         </Link>
