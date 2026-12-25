@@ -7,15 +7,21 @@ import {
 import type { Env } from "../env";
 import { UpstreamError, fetchJson } from "./upstream";
 
-export const githubAuthorizeUrl = (clientId: string, redirectUri: string, state: string) =>
+export const githubAuthorizeUrl = (clientId: string, redirectUri: string, challenge: string) =>
   // No scope: Commate only reads public data.
   `https://github.com/login/oauth/authorize?${new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
-    state,
+    state: challenge,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
   })}`;
 
-export const exchangeGithubCode = async (env: Env, code: string) => {
+export const exchangeGithubCode = async (
+  env: Env,
+  { code, verifier }: { code: string; verifier: string },
+  redirectUri: string,
+) => {
   // GitHub answers 200 with an `error` field when the code is wrong.
   const { access_token, error } = await fetchJson<{ access_token?: string; error?: string }>(
     "GitHub",
@@ -27,6 +33,8 @@ export const exchangeGithubCode = async (env: Env, code: string) => {
         client_id: env.GITHUB_CLIENT_ID,
         client_secret: env.GITHUB_CLIENT_SECRET,
         code,
+        code_verifier: verifier,
+        redirect_uri: redirectUri,
       }),
     },
   );
@@ -42,7 +50,8 @@ export const fetchGithubEvidence = async (token: string) => {
   return { user: toUser(viewer), evidence: toEvidence(viewer) };
 };
 
-const VIEWER = "databaseId login name bio avatarUrl";
+// The web shows avatars at 48 pixels, so 96 is sharp on every screen.
+const VIEWER = "databaseId login name bio avatarUrl(size: 96)";
 
 /** Files that prove a framework is used. Each path adds about 0.4 s to a refresh. */
 export const MANIFESTS = [

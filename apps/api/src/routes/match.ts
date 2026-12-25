@@ -11,7 +11,8 @@ import { HTTPException } from "hono/http-exception";
 import { schema } from "../db";
 import { createRouter, errorSchema, json } from "../factory";
 import { embed } from "../lib/embedding";
-import { rateLimit, requireUser } from "../lib/session";
+import { limitUser } from "../lib/rate-limit";
+import { requireUser } from "../lib/session";
 
 const { users, skillVectors } = schema;
 
@@ -30,7 +31,7 @@ router.openapi(
     tags: ["Match"],
     security: [{ session: [] }],
     summary: "Top 3 teammates for the signed-in user",
-    middleware: [requireUser, rateLimit] as const,
+    middleware: [requireUser, limitUser] as const,
     request: { body: { content: { "application/json": { schema: matchRequestSchema } } } },
     responses: {
       200: json("Ranked candidates with a score breakdown and reasons", matchResponseSchema),

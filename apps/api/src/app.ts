@@ -1,10 +1,13 @@
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { secureHeaders } from "hono/secure-headers";
 import { createDb, createPool } from "./db";
+import { addDocs } from "./docs";
 import { envSchema } from "./env";
 import { createRouter, type AppContext } from "./factory";
-import { SESSION_COOKIE } from "./lib/session";
+import { logError } from "./lib/log";
 import { authRoutes } from "./routes/auth";
 import { matchRoutes } from "./routes/match";
 import { profileRoutes } from "./routes/profile";
@@ -15,14 +18,7 @@ app.onError((error, c) => {
   if (error instanceof HTTPException) {
     return c.json({ message: error.message || "Permintaan ditolak." }, error.status);
   }
-  // Drizzle puts the real reason in `cause`. Its own message lists every query value, tokens included.
-  const reason = error.cause instanceof Error ? error.cause : error;
-  console.error({
-    message: "unhandled error",
-    path: c.req.path,
-    error: String(reason),
-    stack: reason.stack,
-  });
+  logError(`${c.req.method} ${c.req.path} failed`, error);
   return c.json({ message: "Terjadi kesalahan di server. Coba lagi sebentar lagi." }, 500);
 });
 
@@ -39,6 +35,8 @@ const isAllowedOrigin = (origin: string, c: AppContext) =>
     .filter(Boolean)
     .some((item) => toPattern(item).test(origin));
 
+app.use(secureHeaders());
+
 app.use("/api/*", async (c, next) => {
   const parsed = envSchema.safeParse(c.env);
   if (!parsed.success) {
@@ -47,6 +45,8 @@ app.use("/api/*", async (c, next) => {
     console.error({ message: "invalid environment", invalid });
     return c.json({ message: "Server belum dikonfigurasi dengan benar." }, 500);
   }
+  // Every answer belongs to one person.
+  c.header("Cache-Control", "no-store");
   await next();
 });
 
@@ -60,6 +60,8 @@ app.use(
     maxAge: 600,
   }),
   csrf({ origin: isAllowedOrigin }),
+  // The longest valid search is far below this.
+  bodyLimit({ maxSize: 10 * 1024 }),
 );
 
 app.use("/api/*", async (c, next) => {
@@ -72,39 +74,6 @@ app.use("/api/*", async (c, next) => {
 app.route("/api", authRoutes);
 app.route("/api", profileRoutes);
 app.route("/api", matchRoutes);
-
-app.openAPIRegistry.registerComponent("securitySchemes", "session", {
-  type: "apiKey",
-  in: "cookie",
-  name: SESSION_COOKIE,
-});
-
-export const openApiConfig = {
-  openapi: "3.1.0",
-  info: { title: "Commate API", version: "1.0.0" },
-};
-
-app.doc31("/doc", openApiConfig);
-
-app.get("/reference", (c) =>
-  c.html(`<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Commate API Reference</title>
-  </head>
-  <body>
-    <script id="api-reference" data-url="/doc"></script>
-    <script
-      src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js"
-      integrity="sha256-Ai3OecS0N3GsPMHi4ljGxiZ+q2g6qgA2npo1iqe6Hs0="
-      crossorigin="anonymous"
-    ></script>
-  </body>
-</html>`),
-);
-
-app.get("/", (c) => c.redirect("/reference"));
+addDocs(app);
 
 export { app };

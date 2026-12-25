@@ -1,9 +1,13 @@
 import type { Env } from "../env";
-import { fetchJson } from "./upstream";
+import { UpstreamError, fetchJson } from "./upstream";
 
-export const wakatimeAuthorizeUrl = (clientId: string, redirectUri: string, state: string) =>
+/** False when this server has no WakaTime OAuth app. */
+export const hasWakatime = (env: Env) =>
+  Boolean(env.WAKATIME_CLIENT_ID && env.WAKATIME_CLIENT_SECRET);
+
+export const wakatimeAuthorizeUrl = (env: Env, redirectUri: string, state: string) =>
   `https://wakatime.com/oauth/authorize?${new URLSearchParams({
-    client_id: clientId,
+    client_id: env.WAKATIME_CLIENT_ID ?? "",
     response_type: "code",
     redirect_uri: redirectUri,
     scope: "read_stats.languages",
@@ -11,11 +15,12 @@ export const wakatimeAuthorizeUrl = (clientId: string, redirectUri: string, stat
   })}`;
 
 export const exchangeWakatimeCode = async (env: Env, code: string, redirectUri: string) => {
-  const { access_token } = await post<{ access_token: string }>("token", env, {
+  const { access_token } = await post<{ access_token?: string }>("token", env, {
     grant_type: "authorization_code",
     redirect_uri: redirectUri,
     code,
   });
+  if (!access_token) throw new UpstreamError("WakaTime", 502, "without a token");
   return access_token;
 };
 

@@ -8,9 +8,11 @@ import { createRouter, errorSchema, json, type AppContext } from "../factory";
 import { decrypt } from "../lib/crypto";
 import { embed } from "../lib/embedding";
 import { fetchGithubEvidence } from "../lib/github";
-import { rateLimit, requireUser } from "../lib/session";
+import { logError } from "../lib/log";
+import { limitUser } from "../lib/rate-limit";
+import { requireUser } from "../lib/session";
 import { UpstreamError } from "../lib/upstream";
-import { fetchWakatimeHours } from "../lib/wakatime";
+import { fetchWakatimeHours, hasWakatime } from "../lib/wakatime";
 
 const { users, skillVectors } = schema;
 
@@ -46,7 +48,7 @@ router.openapi(
     tags: ["Profile"],
     security: [{ session: [] }],
     summary: "Rebuild the profile and embedding from GitHub and WakaTime",
-    middleware: [requireUser, rateLimit] as const,
+    middleware: [requireUser, limitUser] as const,
     responses: {
       200: json("The new profile", meSchema),
       401: json("Not signed in, or GitHub access was revoked", errorSchema),
@@ -95,7 +97,7 @@ const toMe = (
     isDemo: user.isDemo,
   },
   wakatime: {
-    available: Boolean(c.env.WAKATIME_CLIENT_ID && c.env.WAKATIME_CLIENT_SECRET),
+    available: hasWakatime(c.env),
     connected: user.wakatimeConnected,
   },
   profile: saved ? { ...saved.profile, updatedAt: saved.updatedAt.toISOString() } : null,
@@ -110,7 +112,7 @@ const readGithub = async (c: AppContext) => {
     return await fetchGithubEvidence(token);
   } catch (error) {
     if (error instanceof UpstreamError && error.status === 401) throw expired;
-    console.error({ message: "github failed", error: String(error) });
+    logError("GitHub evidence failed", error);
     throw new HTTPException(502, { message: "GitHub sedang tidak bisa dihubungi. Coba lagi nanti." });
   }
 };
@@ -123,7 +125,7 @@ const readWakatime = async (c: AppContext) => {
   try {
     return { hours: await fetchWakatimeHours(token), connected: true };
   } catch (error) {
-    console.error({ message: "wakatime failed", error: String(error) });
+    logError("WakaTime hours failed", error);
     // A revoked token never works again, so the dashboard offers to reconnect.
     const revoked = error instanceof UpstreamError && error.status === 401;
     return { hours: null, connected: !revoked };

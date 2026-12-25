@@ -17,6 +17,7 @@ import { MANIFESTS, type ContributionViewer } from "./lib/github";
 const API = "https://api.test";
 const WEB = "https://web.test";
 const MIGRATIONS = `${import.meta.dir}/../drizzle`;
+const SESSION = "__Host-commate_session";
 
 let server: Awaited<ReturnType<typeof startLocalDb>>;
 let pool: ReturnType<typeof createPool>;
@@ -29,9 +30,13 @@ const promptVector = embeddings.salsa_maharani.map((value, i) => {
   return value - all.reduce((sum, item) => sum + item, 0) / all.length;
 });
 
+/** Workers AI without any quota left. */
+const AI_DOWN = { AI: { run: () => Promise.reject(new Error("quota")) } as unknown as Ai };
+
 /** Answers for outgoing requests, by URL. A number is an error status. */
 let upstream: Record<string, unknown>;
 let sent: { url: string; init: RequestInit }[];
+let logged: unknown[];
 
 const manifests = (texts: Record<string, string>) =>
   Object.fromEntries(MANIFESTS.map((path, i) => [`m${i}`, path in texts ? { text: texts[path] } : null]));
@@ -100,6 +105,17 @@ const call = (path: string, init: RequestInit & { cookie?: string } = {}) => {
   return app.request(`${API}${path}`, { ...init, headers }, env);
 };
 
+/** Runs with other settings, then puts the old ones back. */
+const withEnv = async <T>(overrides: Partial<Env>, run: () => T | Promise<T>) => {
+  const before = env;
+  env = { ...env, ...overrides };
+  try {
+    return await run();
+  } finally {
+    env = before;
+  }
+};
+
 const cookieOf = (response: Response, name: string) =>
   response.headers
     .getSetCookie()
@@ -111,15 +127,15 @@ const oauth = async (provider: "github" | "wakatime", cookie = "") => {
   const start = await call(`/api/auth/${provider}`, { cookie });
   const target = new URL(start.headers.get("Location")!);
   const state = target.searchParams.get("state")!;
-  const jar = [cookie, cookieOf(start, `commate_${provider}_state`)].filter(Boolean).join("; ");
+  const jar = [cookie, cookieOf(start, `__Host-commate_${provider}_oauth`)].filter(Boolean).join("; ");
   const end = await call(`/api/auth/${provider}/callback?code=ok&state=${state}`, { cookie: jar });
   return { target, end };
 };
 
-const signIn = async () => cookieOf((await oauth("github")).end, "commate_session")!;
+const signIn = async () => cookieOf((await oauth("github")).end, SESSION)!;
 
 const signInDemo = async () =>
-  cookieOf(await call("/api/auth/demo", { method: "POST" }), "commate_session")!;
+  cookieOf(await call("/api/auth/demo", { method: "POST" }), SESSION)!;
 
 const refresh = (cookie: string) => call("/api/profile/refresh", { method: "POST", cookie });
 
@@ -144,11 +160,12 @@ beforeAll(async () => {
     WAKATIME_CLIENT_ID: "waka-id",
     WAKATIME_CLIENT_SECRET: "waka-secret",
     HYPERDRIVE: { connectionString: server.url },
-    RATE_LIMITER: { limit: async () => ({ success: true }) },
+    USER_LIMITER: { limit: async () => ({ success: true }) },
+    ADDRESS_LIMITER: { limit: async () => ({ success: true }) },
     AI: { run: async () => ({ data: [promptVector] }) } as unknown as Ai,
   };
 
-  spyOn(console, "error").mockImplementation(() => {});
+  spyOn(console, "error").mockImplementation((entry) => void logged.push(entry));
   spyOn(globalThis, "fetch").mockImplementation((async (url: string, init: RequestInit) => {
     sent.push({ url, init });
     const answer = upstream[url];
@@ -163,6 +180,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(schema.users);
   sent = [];
+  logged = [];
   upstream = {
     "https://github.com/login/oauth/access_token": { access_token: "gho_secret" },
     "https://api.github.com/graphql": { data: { viewer: viewer() } },
@@ -187,19 +205,31 @@ describe("GitHub sign-in", () => {
     expect(target.searchParams.has("scope")).toBe(false);
     expect(end.headers.get("Location")).toBe(`${WEB}/auth/callback`);
 
-    const session = end.headers.getSetCookie().find((item) => item.startsWith("commate_session"));
-    for (const flag of ["HttpOnly", "Secure", "SameSite=Lax"]) expect(session).toContain(flag);
+    const session = end.headers.getSetCookie().find((item) => item.startsWith(SESSION));
+    for (const flag of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"]) {
+      expect(session).toContain(flag);
+    }
 
     const [user] = await db.select().from(schema.users);
     expect(user).toMatchObject({ id: "42", username: "octodev", name: "Octo Dev" });
     expect(user!.githubToken).not.toContain("gho_secret");
   });
 
+  test("proves with PKCE that the same browser came back", async () => {
+    const { searchParams } = (await oauth("github")).target;
+    const { body } = sent.find(({ url }) => url.endsWith("/login/oauth/access_token"))!.init;
+    const { code_verifier } = JSON.parse(body as string) as { code_verifier: string };
+    const challenge = new Bun.CryptoHasher("sha256").update(code_verifier).digest("base64url");
+    expect(searchParams.get("code_challenge")).toBe(challenge);
+    expect(searchParams.get("code_challenge_method")).toBe("S256");
+    expect(searchParams.get("state")).toBe(challenge);
+  });
+
   test("rejects a callback this browser did not start", async () => {
-    for (const cookie of ["", "commate_github_state=other"]) {
+    for (const cookie of ["", "__Host-commate_github_oauth=other"]) {
       const response = await call("/api/auth/github/callback?code=ok&state=forged", { cookie });
       expect(response.headers.get("Location")).toBe(`${WEB}/login?error=failed`);
-      expect(cookieOf(response, "commate_session")).toBeUndefined();
+      expect(cookieOf(response, SESSION)).toBeUndefined();
     }
   });
 
@@ -208,9 +238,7 @@ describe("GitHub sign-in", () => {
     expect((await oauth("github")).end.headers.get("Location")).toBe(`${WEB}/login?error=failed`);
     const denied = await call("/api/auth/github/callback?error=access_denied");
     expect(denied.headers.get("Location")).toBe(`${WEB}/login?error=denied`);
-    env = { ...env, GITHUB_CLIENT_ID: "" };
-    const off = await call("/api/auth/github");
-    env = { ...env, GITHUB_CLIENT_ID: "gh-id" };
+    const off = await withEnv({ GITHUB_CLIENT_ID: "" }, () => call("/api/auth/github"));
     expect(off.headers.get("Location")).toBe(`${WEB}/login?error=unavailable`);
   });
 
@@ -227,6 +255,29 @@ describe("GitHub sign-in", () => {
       ["7", "octodev"],
     ]);
   });
+
+  test("keeps personal data out of the logs when the database refuses it", async () => {
+    // Postgres has no way to store this character.
+    upstream["https://api.github.com/graphql"] = { data: { viewer: viewer({ name: "Octo\0" }) } };
+    const { end } = await oauth("github");
+    expect(end.headers.get("Location")).toBe(`${WEB}/login?error=failed`);
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged)).toContain("invalid byte sequence");
+    expect(JSON.stringify(logged)).not.toContain("octodev");
+  });
+
+  test("and the demo are rate limited per address", async () => {
+    await seedDemo(db);
+    const keys: string[] = [];
+    const limit = async ({ key }: { key: string }) => ({ success: keys.push(key) > 99 });
+    const headers = { "CF-Connecting-IP": "203.0.113.9" };
+    await withEnv({ ADDRESS_LIMITER: { limit } }, async () => {
+      expect((await call("/api/auth/demo", { method: "POST", headers })).status).toBe(429);
+      expect((await oauth("github")).end.headers.get("Location")).toBe(`${WEB}/login?error=failed`);
+    });
+    expect(keys).toEqual(["203.0.113.9", "unknown"]);
+    expect(sent).toHaveLength(0);
+  });
 });
 
 describe("sessions", () => {
@@ -234,7 +285,7 @@ describe("sessions", () => {
     await signIn();
     const forged = await sign({ sub: "42", exp: 9_999_999_999 }, "another-secret", "HS256");
     const expired = await sign({ sub: "42", exp: 1 }, env.JWT_SECRET, "HS256");
-    for (const cookie of ["", `commate_session=${forged}`, `commate_session=${expired}`]) {
+    for (const cookie of ["", `${SESSION}=${forged}`, `${SESSION}=${expired}`]) {
       for (const [method, path] of [
         ["GET", "/api/profile/me"],
         ["POST", "/api/profile/refresh"],
@@ -249,7 +300,7 @@ describe("sessions", () => {
   test("end on logout", async () => {
     const response = await call("/api/auth/logout", { method: "POST", cookie: await signIn() });
     expect(response.status).toBe(204);
-    expect(cookieOf(response, "commate_session")).toBe("commate_session=");
+    expect(cookieOf(response, SESSION)).toBe(`${SESSION}=`);
   });
 
   test("only answer the web app, and block cross-site forms", async () => {
@@ -299,10 +350,7 @@ describe("profile", () => {
 
   test("still works when Workers AI is down", async () => {
     const cookie = await signIn();
-    const { AI } = env;
-    env = { ...env, AI: { run: () => Promise.reject(new Error("quota")) } as unknown as Ai };
-    expect((await refresh(cookie)).status).toBe(200);
-    env = { ...env, AI };
+    expect((await withEnv(AI_DOWN, () => refresh(cookie))).status).toBe(200);
     const [saved] = await db.select().from(schema.skillVectors);
     expect(saved!.embedding).toBeNull();
   });
@@ -357,11 +405,13 @@ describe("WakaTime", () => {
     }
   });
 
-  test("rejects a code that WakaTime does not accept", async () => {
-    upstream["https://wakatime.com/oauth/token"] = 400;
+  test("stays disconnected when WakaTime gives no token", async () => {
     const cookie = await signIn();
-    const { end } = await oauth("wakatime", cookie);
-    expect(end.headers.get("Location")).toBe(`${WEB}/dashboard?wakatime=failed`);
+    for (const answer of [400, {}]) {
+      upstream["https://wakatime.com/oauth/token"] = answer;
+      const { end } = await oauth("wakatime", cookie);
+      expect(end.headers.get("Location")).toBe(`${WEB}/dashboard?wakatime=failed`);
+    }
     const [user] = await db.select().from(schema.users);
     expect(user!.wakatimeConnected).toBe(false);
   });
@@ -449,10 +499,7 @@ describe("matching", () => {
     expect(semantic.results[0]!.username).toBe("salsa_maharani");
     expect(semantic.results[0]!.breakdown.need).toBeGreaterThan(50);
 
-    const { AI } = env;
-    env = { ...env, AI: { run: () => Promise.reject(new Error("quota")) } as unknown as Ai };
-    const lexical = await match(cookie, { prompt: "cari yang bisa Flutter" });
-    env = { ...env, AI };
+    const lexical = await withEnv(AI_DOWN, () => match(cookie, { prompt: "cari yang bisa Flutter" }));
     expect(lexical.semantic).toBe(false);
     expect(lexical.results[0]!.username).toBe("bima_saputra");
   });
@@ -467,31 +514,43 @@ describe("matching", () => {
 
   test("is rate limited per user, and per address in Demo Mode", async () => {
     await seedDemo(db);
+    const cookies = [await signInDemo(), await signIn()];
     const keys: string[] = [];
-    const { RATE_LIMITER } = env;
-    env = {
-      ...env,
-      RATE_LIMITER: { limit: async ({ key }) => ({ success: keys.push(key) > 99 }) },
-    };
+    const limiter = (name: string): RateLimit => ({
+      limit: async ({ key }) => ({ success: keys.push(`${name} ${key}`) > 99 }),
+    });
     const options = { method: "POST", body: "{}", headers: { "CF-Connecting-IP": "203.0.113.9" } };
-    const demo = await call("/api/match", { ...options, cookie: await signInDemo() });
-    const real = await call("/api/match", { ...options, cookie: await signIn() });
-    env = { ...env, RATE_LIMITER };
-    expect([demo.status, real.status]).toEqual([429, 429]);
-    expect(keys).toEqual(["203.0.113.9", "42"]);
+    await withEnv({ USER_LIMITER: limiter("user"), ADDRESS_LIMITER: limiter("address") }, async () => {
+      for (const cookie of cookies) {
+        expect((await call("/api/match", { ...options, cookie })).status).toBe(429);
+      }
+    });
+    expect(keys).toEqual(["address 203.0.113.9", "user 42"]);
   });
 });
 
 describe("the app", () => {
   test("reports a bad configuration without leaking it", async () => {
-    const { JWT_SECRET } = env;
-    env = { ...env, JWT_SECRET: "short-secret" };
-    const response = await call("/api/profile/me");
-    const docs = await call("/doc");
-    env = { ...env, JWT_SECRET };
-    expect(response.status).toBe(500);
-    expect(await response.text()).not.toContain("short-secret");
-    expect(docs.status).toBe(200);
+    await withEnv({ JWT_SECRET: "short-secret" }, async () => {
+      const response = await call("/api/profile/me");
+      expect(response.status).toBe(500);
+      expect(await response.text()).not.toContain("short-secret");
+      expect((await call("/doc")).status).toBe(200);
+    });
+  });
+
+  test("sends security headers, and lets no browser store an answer", async () => {
+    const { headers } = await call("/api/profile/me");
+    expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(headers.get("X-Frame-Options")).toBe("SAMEORIGIN");
+    expect(headers.get("Strict-Transport-Security")).toContain("max-age=");
+    expect(headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  test("refuses a body that is far too long", async () => {
+    const body = JSON.stringify({ prompt: "x".repeat(20_000) });
+    const response = await call("/api/match", { method: "POST", cookie: await signIn(), body });
+    expect(response.status).toBe(413);
   });
 
   test("documents every endpoint", async () => {

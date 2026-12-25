@@ -6,16 +6,16 @@ import { schema } from "../db";
 import { createRouter, errorSchema, json, type AppContext } from "../factory";
 import { decrypt, encrypt } from "../lib/crypto";
 import { exchangeGithubCode, fetchGithubUser, githubAuthorizeUrl } from "../lib/github";
+import { logError } from "../lib/log";
+import { callbackUrl, finishOAuth, startOAuth } from "../lib/oauth";
+import { limitAddress } from "../lib/rate-limit";
+import { currentUser, endSession, requireUser, startSession } from "../lib/session";
 import {
-  callbackUrl,
-  currentUser,
-  endSession,
-  finishOAuth,
-  requireUser,
-  startOAuth,
-  startSession,
-} from "../lib/session";
-import { exchangeWakatimeCode, revokeWakatimeToken, wakatimeAuthorizeUrl } from "../lib/wakatime";
+  exchangeWakatimeCode,
+  hasWakatime,
+  revokeWakatimeToken,
+  wakatimeAuthorizeUrl,
+} from "../lib/wakatime";
 
 const { users } = schema;
 
@@ -24,9 +24,6 @@ const router = createRouter();
 /** The browser is on an API page during OAuth, so every outcome goes back to the web app. */
 const toWeb = (c: AppContext, path: string) =>
   c.redirect(new URL(path, c.env.WEB_URL).toString(), 302);
-
-const logFailure = (provider: string, error: unknown) =>
-  console.error({ message: `${provider} sign-in failed`, error: String(error) });
 
 const tags = ["Auth"];
 const security = [{ session: [] }];
@@ -39,11 +36,12 @@ router.openapi(
     summary: "Start GitHub sign-in",
     responses: { 302: { description: "Redirect to GitHub" } },
   }),
-  (c) => {
+  async (c) => {
     const { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } = c.env;
     if (!GITHUB_CLIENT_ID || !GITHUB_CLIENT_SECRET) return toWeb(c, "/login?error=unavailable");
+    const challenge = await startOAuth(c, "github");
     return c.redirect(
-      githubAuthorizeUrl(GITHUB_CLIENT_ID, callbackUrl(c, "github"), startOAuth(c, "github")),
+      githubAuthorizeUrl(GITHUB_CLIENT_ID, callbackUrl(c, "github"), challenge),
       302,
     );
   },
@@ -58,13 +56,14 @@ router.openapi(
     responses: { 302: { description: "Redirect to the web app" } },
   }),
   async (c) => {
-    const code = finishOAuth(c, "github");
-    if (!code) {
+    const grant = await finishOAuth(c, "github");
+    if (!grant) {
       const denied = c.req.query("error") === "access_denied";
       return toWeb(c, `/login?error=${denied ? "denied" : "failed"}`);
     }
     try {
-      const token = await exchangeGithubCode(c.env, code);
+      await limitAddress(c);
+      const token = await exchangeGithubCode(c.env, grant, callbackUrl(c, "github"));
       const profile = await fetchGithubUser(token);
       const values = {
         ...profile,
@@ -79,7 +78,7 @@ router.openapi(
       await startSession(c, user!.id);
       return toWeb(c, "/auth/callback");
     } catch (error) {
-      logFailure("GitHub", error);
+      logError("GitHub sign-in failed", error);
       return toWeb(c, "/login?error=failed");
     }
   },
@@ -93,10 +92,12 @@ router.openapi(
     summary: "Start a session as the demo developer",
     responses: {
       204: { description: "Session cookie set" },
+      429: json("Too many requests", errorSchema),
       503: json("Demo data has not been seeded", errorSchema),
     },
   }),
   async (c) => {
+    await limitAddress(c);
     const user = await c.var.db.query.users.findFirst({
       where: and(eq(users.isDemo, true), eq(users.username, DEMO_VIEWER)),
     });
@@ -132,18 +133,9 @@ router.openapi(
   async (c) => {
     const user = await currentUser(c);
     if (!user) return toWeb(c, "/login?error=session");
-    const { WAKATIME_CLIENT_ID, WAKATIME_CLIENT_SECRET } = c.env;
-    if (user.isDemo || !WAKATIME_CLIENT_ID || !WAKATIME_CLIENT_SECRET) {
-      return toWeb(c, "/dashboard?wakatime=unavailable");
-    }
-    return c.redirect(
-      wakatimeAuthorizeUrl(
-        WAKATIME_CLIENT_ID,
-        callbackUrl(c, "wakatime"),
-        startOAuth(c, "wakatime"),
-      ),
-      302,
-    );
+    if (user.isDemo || !hasWakatime(c.env)) return toWeb(c, "/dashboard?wakatime=unavailable");
+    const state = await startOAuth(c, "wakatime");
+    return c.redirect(wakatimeAuthorizeUrl(c.env, callbackUrl(c, "wakatime"), state), 302);
   },
 );
 
@@ -159,10 +151,14 @@ router.openapi(
   async (c) => {
     const user = await currentUser(c);
     if (!user) return toWeb(c, "/login?error=session");
-    const code = finishOAuth(c, "wakatime");
-    if (!code) return toWeb(c, "/dashboard?wakatime=failed");
+    const grant = await finishOAuth(c, "wakatime");
+    if (!grant) return toWeb(c, "/dashboard?wakatime=failed");
     try {
-      const token = await exchangeWakatimeCode(c.env, code, callbackUrl(c, "wakatime"));
+      const token = await exchangeWakatimeCode(
+        c.env,
+        grant.code,
+        callbackUrl(c, "wakatime"),
+      );
       await c.var.db
         .update(users)
         .set({
@@ -173,7 +169,7 @@ router.openapi(
         .where(eq(users.id, user.id));
       return toWeb(c, "/dashboard?wakatime=connected");
     } catch (error) {
-      logFailure("WakaTime", error);
+      logError("WakaTime connect failed", error);
       return toWeb(c, "/dashboard?wakatime=failed");
     }
   },
@@ -199,7 +195,9 @@ router.openapi(
     const token = user.wakatimeToken && (await decrypt(user.wakatimeToken, c.env.JWT_SECRET));
     // Forgetting the token matters more than the confirmation from WakaTime.
     if (token) {
-      await revokeWakatimeToken(c.env, token).catch((error) => logFailure("WakaTime", error));
+      await revokeWakatimeToken(c.env, token).catch((error) =>
+        logError("WakaTime revoke failed", error),
+      );
     }
     await db
       .update(users)

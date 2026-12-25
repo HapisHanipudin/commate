@@ -1,3 +1,5 @@
+import { logError } from "./log";
+
 export const EMBEDDING_MODEL = "@cf/baai/bge-m3";
 
 /**
@@ -9,7 +11,7 @@ export const embed = async (ai: Ai, text: string): Promise<number[] | null> => {
     const output = await ai.run(EMBEDDING_MODEL, { text: [text], truncate_inputs: true });
     return ("data" in output && output.data?.[0]) || null;
   } catch (error) {
-    console.error({ message: "embedding failed", error: String(error) });
+    logError("embedding failed", error);
     return null;
   }
 };
