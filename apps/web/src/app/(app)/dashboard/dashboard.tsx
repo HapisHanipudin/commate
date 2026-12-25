@@ -41,13 +41,18 @@ export function Dashboard() {
     if (wakatime === "connected") startTransition(refresh);
   }, [wakatime, refresh]);
 
-  const problem = outcome ? !outcome.ok && outcome.message : WAKATIME_PROBLEMS[wakatime];
+  const wakatimeProblem = !outcome && WAKATIME_PROBLEMS[wakatime];
+  const failure = outcome?.ok === false && (
+    <p role="alert" className="mt-3 font-medium">
+      {outcome.message}
+    </p>
+  );
 
   return (
     <>
-      {problem && (
+      {wakatimeProblem && (
         <div className="mb-8">
-          <Problem>{problem}</Problem>
+          <Problem>{wakatimeProblem}</Problem>
         </div>
       )}
 
@@ -81,20 +86,29 @@ export function Dashboard() {
       {profile ? (
         <>
           <Summary profile={profile} />
-          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <form action={refresh}>
-              <button disabled={busy || user.isDemo} className={button.secondary}>
-                {busy ? "Membaca GitHub, sekitar 5 detik..." : "Perbarui profil"}
-              </button>
-            </form>
-            <p role="status" className="text-sm text-muted">
-              {user.isDemo
-                ? "Profil demo tidak bisa diperbarui."
-                : `${outcome?.ok ? outcome.message : "Terakhir diperbarui"} ${dateTime.format(new Date(profile.updatedAt))}`}
-            </p>
-          </div>
-
-          <div className="mt-16 grid gap-14 lg:grid-cols-[1fr_20rem] lg:gap-20">
+          <div className="mt-14 grid gap-14 lg:grid-cols-[1fr_20rem] lg:gap-20">
+            <section
+              aria-labelledby="sumber"
+              className={`${card} self-start p-5 sm:p-8 lg:order-last`}
+            >
+              <h2 id="sumber" className="text-2xl">
+                Sumber data
+              </h2>
+              <h3 className="mt-5 font-medium">GitHub</h3>
+              <p role="status" className="mt-1 text-muted">
+                {user.isDemo
+                  ? "Profil demo tidak bisa diperbarui."
+                  : `${outcome?.ok ? outcome.message : "Terakhir diperbarui"} ${dateTime.format(new Date(profile.updatedAt))}`}
+              </p>
+              <form action={refresh}>
+                <button disabled={busy || user.isDemo} className={`${button.secondary} mt-4`}>
+                  {busy ? "Membaca GitHub, sekitar 5 detik..." : "Perbarui profil"}
+                </button>
+                {failure}
+              </form>
+              <h3 className="mt-6 border-t border-line pt-6 font-medium">WakaTime</h3>
+              <Wakatime />
+            </section>
             <section aria-labelledby="skill">
               <h2 id="skill" className="text-3xl">
                 Skill dan buktinya
@@ -103,12 +117,6 @@ export function Dashboard() {
                 Skor 0 sampai 100 menunjukkan banyaknya bukti, bukan tingkat keahlian.
               </p>
               <Skills skills={profile.skills} />
-            </section>
-            <section aria-labelledby="wakatime" className={`${card} self-start p-5 sm:p-8`}>
-              <h2 id="wakatime" className="text-2xl">
-                WakaTime
-              </h2>
-              <Wakatime />
             </section>
           </div>
         </>
@@ -122,6 +130,7 @@ export function Dashboard() {
             <button disabled={busy} className={`${button.primary} mt-6`}>
               {busy ? "Membaca GitHub, sekitar 5 detik..." : "Buat profil dari GitHub"}
             </button>
+            {failure}
           </form>
         </div>
       )}
@@ -196,14 +205,14 @@ function Wakatime() {
   if (!connected) {
     return (
       <>
-        <p className="mt-4 font-medium">Belum terhubung</p>
         <p className="mt-1 text-muted">
+          <strong className="font-medium text-ink">Belum terhubung.</strong>{" "}
           {available
             ? "Skor kamu sekarang hanya dari GitHub. WakaTime menambah bukti dari jam ngoding dan tidak pernah menurunkan skor."
             : "Server ini belum mengaktifkan WakaTime, jadi skor hanya dari GitHub."}
         </p>
         {available && (
-          <a href={WAKATIME_CONNECT} className={`${button.secondary} mt-6`}>
+          <a href={WAKATIME_CONNECT} className={`${button.secondary} mt-4`}>
             Hubungkan WakaTime
           </a>
         )}
@@ -213,17 +222,16 @@ function Wakatime() {
 
   return (
     <>
-      <p className="mt-4 font-medium">Terhubung</p>
       <p className="mt-1 text-muted">
+        <strong className="font-medium text-ink">Terhubung.</strong>{" "}
         {hours === null
           ? "WakaTime masih menyiapkan statistikmu. Perbarui profil lagi nanti."
-          : `${number.format(hours)} jam ngoding selama 30 hari terakhir ikut dihitung.`}
+          : "Jam ngodingmu ikut dihitung."}
+        {me.user.isDemo && " Koneksi di profil demo ini hanya contoh."}
       </p>
-      {me.user.isDemo ? (
-        <p className="mt-3 text-sm text-muted">Koneksi di profil demo ini hanya contoh.</p>
-      ) : (
+      {!me.user.isDemo && (
         <form action={disconnect}>
-          <button disabled={busy} className={`${button.secondary} mt-6`}>
+          <button disabled={busy} className={`${button.secondary} mt-4`}>
             {busy ? "Memutuskan..." : "Putuskan WakaTime"}
           </button>
         </form>
