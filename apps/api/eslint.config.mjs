@@ -3,7 +3,7 @@ import tsPlugin from "@typescript-eslint/eslint-plugin";
 
 export default [
   {
-    ignores: ["node_modules", ".wrangler"],
+    ignores: ["node_modules", ".wrangler", "dist"],
   },
   {
     files: ["**/*.{ts,tsx,js,jsx}"],
